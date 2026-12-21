@@ -19,9 +19,8 @@ void MXLEMMINGObserverSensor::update() {
   }
   
   // Exit if one of the parameter needed for the flux observer is 0
-  // (parameters not set are NOT_SET, not 0)
-  if (!_isset(_motor.phase_inductance) || (_motor.phase_inductance <= 0) ||
-      !_isset(_motor.phase_resistance) || (_motor.phase_resistance <= 0) ||
+  if ((_motor.phase_inductance <= 0) ||
+      (_motor.phase_resistance <= 0) ||
       (flux_linkage <= 0)) return;
 
   // Update sensor, with optional downsampling of update rate
