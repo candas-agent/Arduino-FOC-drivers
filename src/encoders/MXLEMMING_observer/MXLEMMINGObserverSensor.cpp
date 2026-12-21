@@ -5,16 +5,17 @@
 
 MXLEMMINGObserverSensor::MXLEMMINGObserverSensor(const FOCMotor& m) : _motor(m)
 {
-  // Derive Flux linkage from KV_rating and pole_pairs
-  if (_isset(_motor.pole_pairs) && _isset(_motor.KV_rating)){
-    flux_linkage = 60 / ( _SQRT3 * _PI * _motor.KV_rating * _motor.pole_pairs * 2);
-  }
 }
 
 
 void MXLEMMINGObserverSensor::update() {
   // Current sense is required for the observer
   if (!_motor.current_sense) return;
+
+  // Derive Flux linkage from KV_rating and pole_pairs (here, as they can be set after the constructor)
+  if ((flux_linkage == 0) && _isset(_motor.pole_pairs) && _isset(_motor.KV_rating)){
+    flux_linkage = 60 / ( _SQRT3 * _PI * _motor.KV_rating * _motor.pole_pairs * 2);
+  }
   
   // Exit if one of the parameter needed for the flux observer is 0
   // (parameters not set are NOT_SET, not 0)
