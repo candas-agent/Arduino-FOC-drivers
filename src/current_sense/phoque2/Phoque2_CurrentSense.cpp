@@ -26,7 +26,10 @@ Phoque2_CurrentSense::~Phoque2_CurrentSense()
 {
 }
 
+// bench (foc-testbench #124): overridable, to compare the phase current sampling time
+#ifndef SAMPLETIME_IMPORTANT
 #define SAMPLETIME_IMPORTANT ADC_SAMPLETIME_6CYCLES_5
+#endif
 #define SAMPLETIME_PERIPHERAL ADC_SAMPLETIME_47CYCLES_5
 
 int Phoque2_CurrentSense::get_adc1_important_duration()
