@@ -105,6 +105,8 @@ In short; the details and the formulas are in the comments of [MotorCharacterise
 
 If the rotor is lost, it is left to slow down and launched again with less current, up to 7 times, and for about 45 seconds at most.
 
+A rotor pushed back at speed sends its energy to the supply, and a lab supply does not take it: the voltage of the board rises. So the measurement lets the rotor slow down by itself first, and pushes it back only at low speed, where the resistance takes the energy.
+
 The method for the mechanical part is the regression used by SINDy (sparse identification of nonlinear dynamics), with the terms of the motor equations chosen in advance.
 
 ## Precision
@@ -148,5 +150,7 @@ Motors that are hard to measure, whatever the settings:
 A value that is wrong everywhere in the same way: supply voltage, pole pairs, scale of the current sense. Nor a bad contact of 0.1 ohm on one phase, which is taken for resistance, or a constant extra load, which is taken for friction. Compare with a multimeter once.
 
 ## Protection
+
+Simulated with a lab supply that takes no energy back and 470 uF on the board, 100 random motors: the voltage rises by 1 % in most cases, 8 % for 9 motors out of 10, 60 % for the worst one, a motor that is refused after several launches. The class does not know the voltage of your board: with a board or a supply that is close to its limit, use a battery, or watch the voltage and call `motor.disable()`.
 
 The measurement stops above `motor.current_limit`, but this stop reads the same current sensors. Before each launch it checks that they still see the current. If one dies later, while the motor turns, the loop pushes the real current up until the fault is seen: on the simulated board, for a limit of 5 A and faults at 14 different moments, 21 A at worst, above 6.5 A for 6 ms at most. If the program itself is held up for 5 ms while the motor turns, nothing can react: 20 A for 4 ms on the same board. Keep long interrupts away, and keep the overcurrent protection of your driver on.
