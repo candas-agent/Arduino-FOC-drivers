@@ -30,17 +30,19 @@ void setup() {
   if (meter.run()) {                    // blocking, the motor turns
     motor.tuneCurrentController(200);   // has now all it needs
   }
-  meter.print(Serial);                  // the values, or the reason of the refusal
+  meter.print();                        // the values, or the reason of the refusal
 }
 ```
 
 Nothing else to change: the measurement uses the sensor, driver and current sense already linked to the motor. At the end the motor is disabled, and the gains and filters of your current loop are as they were. Call `motor.enable()` to go on.
 
+`print()` writes on the debug output of Simple FOC, so call `SimpleFOCDebug::enable(&Serial)` first. With the build flag `SIMPLEFOC_DISABLE_DEBUG` it does nothing, and its texts are not in the program. It uses small units (milliohm, microhenry...) because this output has two decimals.
+
 You need this only once: copy the values into your sketch, and remove the measurement.
 
 ```c++
-BLDCMotor motor = BLDCMotor(15, R, KV);
-motor.axis_inductance = {Ld, Lq};       // [H]
+BLDCMotor motor = BLDCMotor(15, R, KV);  // R in [ohm]: 155 mOhm is 0.155
+motor.axis_inductance = {Ld, Lq};        // [H]: 358 uH is 358e-6
 ```
 
 A complete sketch: [motor_characteriser.ino](../../../examples/utilities/motor_characteriser/motor_characteriser.ino).
@@ -62,7 +64,7 @@ if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
 - `BLDCMotor`, a 3PWM or 6PWM driver, and current sensing on at least two phases that gives a reading at each step, taken at the same instant of the PWM period (low-side sensing with a hardware trigger).
 - Between 62 and 250 us per step. At 500 us it still works on the motor tested, with more retries.
 - A rotor free to turn, and nothing that changes its load during the test.
-- About 14 kB of flash and 2 kB of RAM on STM32, 1 kB of flash less without `print()` and `reason()`. A program with it does not fit an STM32F103C8 (64 kB) with everything else. Declare the object inside a function, and its RAM is free again afterwards.
+- About 14 kB of flash and 2 kB of RAM on STM32, 1 kB of flash less without `print()` and `reason()`, or with `SIMPLEFOC_DISABLE_DEBUG`. A program with it just fits an STM32F103C8 (64 kB), with almost nothing left. Declare the object inside a function, and its RAM is free again afterwards.
 - A Simple FOC version that has `tuneCurrentController()` and `axis_inductance` (2.4.0). KV can be 2 % off with the `_sqrt()` of 2.4.0, which has an error of a few percent; with an accurate one the error is 0.1 % on the same motor.
 
 ## What it does with what you give

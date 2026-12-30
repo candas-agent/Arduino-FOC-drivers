@@ -59,5 +59,5 @@ void loop() {
     // the motor object now has its resistance, inductances and KV: the current loop can be tuned from them
     motor.tuneCurrentController(200);
   }
-  meter.print(Serial);
+  meter.print();
 }
