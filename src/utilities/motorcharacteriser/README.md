@@ -63,7 +63,7 @@ if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
 
 - `BLDCMotor`, a 3PWM or 6PWM driver, and current sensing on at least two phases that gives a reading at each step, taken at the same instant of the PWM period (low-side sensing with a hardware trigger).
 - Between 62 and 250 us per step. At 500 us it still works on the motor tested, with more retries.
-- A rotor free to turn, and nothing that changes its load during the test.
+- A rotor at rest when it starts, free to turn, and nothing that changes its load during the test. A rotor that still turns at the start gives wrong values, without a warning.
 - About 14 kB of flash and 2 kB of RAM on STM32, 1 kB of flash less without `print()` and `reason()`, or with `SIMPLEFOC_DISABLE_DEBUG`. A program with it just fits an STM32F103C8 (64 kB), with almost nothing left. Declare the object inside a function, and its RAM is free again afterwards.
 - A Simple FOC version that has `tuneCurrentController()` and `axis_inductance` (2.4.0). KV can be 2 % off with the `_sqrt()` of 2.4.0, which has an error of a few percent; with an accurate one the error is 0.1 % on the same motor.
 
