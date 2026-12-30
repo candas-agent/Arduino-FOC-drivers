@@ -97,6 +97,8 @@ After a success it writes into the motor: `phase_resistance`, `phase_inductance`
 
 ## How it works
 
+In short; the details and the formulas are in the comments of [MotorCharacteriser.cpp](MotorCharacteriser.cpp), stage by stage.
+
 1. **Rotor held.** The voltage rises slowly until the test current flows, which brings the rotor in place. Then twelve voltage levels, up and down: the slope gives the resistance, the rest is what the dead time takes. Then small voltage steps along the magnets and across them: how fast the current changes gives Ld and Lq.
 2. **Rotor turning.** The current loop, tuned with these values, pushes the rotor forward and back several times. The voltage left once resistance, inductance and dead time are taken out is the back-EMF: its size gives KV, its direction gives the angle of the rotor. The change of speed for a known torque gives inertia and friction, all found together by least squares over at least one turn.
 3. **Checks.** The first and second half of the turning test must agree, and the spread between parts of the test gives the margins.
@@ -107,7 +109,7 @@ The method for the mechanical part is the regression used by SINDy (sparse ident
 
 ## Precision
 
-Simulated motors, 125 us per step. 100 random motors that were never used to set the method (0.03 to 3 ohm, 4 to 20 pole pairs, 12 to 36 V), with noise, dead time, cogging and current sensor errors of a real board: 94 to 97 accepted, depending on the sensor.
+Simulated motors, 125 us per step. 100 random motors that were never used to set the method (0.03 to 3 ohm, 4 to 20 pole pairs, 12 to 36 V), with noise, dead time, cogging and current sensor errors of a real board: 94 to 97 accepted, depending on the sensor. On another 100, with an encoder: 89.
 
 | | median error | 9 motors out of 10 within |
 |---|---|---|
