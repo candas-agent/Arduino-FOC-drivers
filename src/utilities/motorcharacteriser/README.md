@@ -1,0 +1,147 @@
+# Motor characteriser
+
+Measures the constants of a BLDC motor with the board that drives it, in about 5 seconds:
+
+- phase resistance, d and q axis inductances
+- KV
+- inertia, dry friction and viscous friction of what turns (motor and load)
+- voltage lost in the dead time of the driver
+- with an angle sensor: error of the electrical zero found by `initFOC()`, delay of the sensor
+
+Each value comes with a margin.
+
+> :warning: **Tested on a simulated board only**, not yet on real hardware. The motor turns, fast: remove what could be hit, and use a supply with a current limit for the first run.
+
+## Usage
+
+Add one object to your sketch and call `run()` after the usual `initFOC()`:
+
+```c++
+#include <SimpleFOC.h>
+#include "SimpleFOCDrivers.h"
+#include "utilities/motorcharacteriser/MotorCharacteriser.h"
+
+MotorCharacteriser meter(motor);
+
+void setup() {
+  // ... sensor, driver, current sense, motor.init() as usual
+  motor.initFOC();
+
+  if (meter.run()) {                    // blocking, the motor turns
+    motor.tuneCurrentController(200);   // has now all it needs
+  }
+  meter.print(Serial);                  // the values, or the reason of the refusal
+}
+```
+
+Nothing else to change: the measurement uses the sensor, driver and current sense already linked to the motor. At the end the motor is disabled, and the gains and filters of your current loop are as they were. Call `motor.enable()` to go on.
+
+You need this only once: copy the values into your sketch, and remove the measurement.
+
+```c++
+BLDCMotor motor = BLDCMotor(15, R, KV);
+motor.axis_inductance = {Ld, Lq};       // [H]
+```
+
+A complete sketch: [motor_characteriser.ino](../../../examples/utilities/motor_characteriser/motor_characteriser.ino).
+
+### Without blocking
+
+`run()` waits between its steps. To keep the program running, call `step()` at a fixed rate instead, once every whole number of PWM periods, until it returns `false`:
+
+```c++
+meter.start(125e-6f);   // time between two steps [s]
+// then every 125 us
+if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
+```
+
+`run(limit, periods)` accepts a current limit for the measurement only, and the number of PWM periods per step. Without it, `run()` times the MCU and chooses.
+
+## What it needs
+
+- `BLDCMotor`, a 3PWM or 6PWM driver, and current sensing on at least two phases that gives a reading at each step, taken at the same instant of the PWM period (low-side sensing with a hardware trigger).
+- Between 62 and 250 us per step. At 500 us it still works on the motor tested, with more retries.
+- A rotor free to turn, and nothing that changes its load during the test.
+- About 2 kB of RAM.
+- A Simple FOC version that has `tuneCurrentController()` and `axis_inductance` (2.4.0). KV can be 2 % off with the `_sqrt()` of 2.4.0, which has an error of a few percent; with an accurate one the error is 0.1 % on the same motor.
+
+## What it does with what you give
+
+| You give | What it is used for |
+|---|---|
+| **Pole pairs** | Must be right, and an error is not seen: 14 instead of 15 gives KV 7 % too high, inertia 12 % too low |
+| **`driver.voltage_power_supply`** | Must be right, and an error is not seen: all the results follow it. Measure it, or give the reading of the board |
+| `motor.current_limit` | The test uses 60 % of it, and stops above it. Too low (2 A on a motor of 0.2 ohm) the voltage lost in the dead time hides the rest: refused. Raise it only as far as the motor and the driver allow |
+| `motor.voltage_sensor_align` | The first voltage ramp never goes above 1.5 times this value. Too low: refused for lack of current |
+| `motor.voltage_limit`, `driver.voltage_limit` | Limit the speed reached and, with the value above, the first ramp. Too low for the resistance of the motor: refused |
+| Shunt and gain of the current sense | The scale of the results: both phases 20 % low give R and L 25 % too high, without a warning |
+| A sensor (Hall, encoder, magnetic, SPI or I2C...) | Tells where the rotor is at low speed. Its zero is checked, and `motor.zero_electric_angle` corrected if it is more than 2 degrees off. A slow I2C sensor needs 125 us per step |
+| No sensor | Set `motor.controller = MotionControlType::velocity_openloop` before `initFOC()`, as for any sketch without sensor. A current vector turns the rotor, slowly faster, until its back-EMF is seen. Same precision |
+| `phase_resistance`, `phase_inductance`, `KV_rating` already given | Not used by the measurement, and replaced by the measured values. It does not need a rough value to start from |
+| `current_sense.skip_align = true` | For motors under about 0.1 ohm, see below |
+
+After a success it writes into the motor: `phase_resistance`, `phase_inductance`, `axis_inductance`, `KV_rating`, and `zero_electric_angle` as said above. `phase_resistance` and `KV_rating` also change how SimpleFOC computes voltages in some modes, in particular voltage and estimated current control. After a refusal, the resistance and the inductances may already have been written if the first part succeeded: `KV_rating` has not.
+
+| In the object | |
+|---|---|
+| `R`, `Ld`, `Lq` | [ohm], [H] |
+| `flux` | flux linkage [Wb]; KV is in `motor.KV_rating` |
+| `inertia`, `dry`, `viscous` | [kg.m2], [N.m], [N.m.s/rad] |
+| `R_margin`, `Ld_margin`... | the real value should be within this, about 9 times out of 10 |
+| `dead_volts` | voltage lost by each phase [V] |
+| `zero_shift`, `sensor_lag` | with a sensor: error of the zero [rad, electrical], delay of the sensor [s] |
+| `why`, `reason()` | why it was refused |
+| `seconds`, `tries` | duration, number of times the rotor was launched |
+
+## How it works
+
+1. **Rotor held.** The voltage rises slowly until the test current flows, which brings the rotor in place. Then twelve voltage levels, up and down: the slope gives the resistance, the rest is what the dead time takes. Then small voltage steps along the magnets and across them: how fast the current changes gives Ld and Lq.
+2. **Rotor turning.** The current loop, tuned with these values, pushes the rotor forward and back several times. The voltage left once resistance, inductance and dead time are taken out is the back-EMF: its size gives KV, its direction gives the angle of the rotor. The change of speed for a known torque gives inertia and friction, all found together by least squares over at least one turn.
+3. **Checks.** The first and second half of the turning test must agree, and the spread between parts of the test gives the margins.
+
+If the rotor is lost, it is left to slow down and launched again more gently, up to 7 times, and for about 45 seconds at most.
+
+The method for the mechanical part is the regression used by SINDy (sparse identification of nonlinear dynamics), with the terms of the motor equations chosen in advance.
+
+## Precision
+
+Simulated motors, 125 us per step. 100 random motors that were never used to set the method (0.03 to 3 ohm, 4 to 20 pole pairs, 12 to 36 V), with noise, dead time, cogging and current sensor errors of a real board: 94 to 97 accepted, depending on the sensor.
+
+| | median error | 9 motors out of 10 within |
+|---|---|---|
+| R | 0.2 % | 0.4 % |
+| Ld | 0.5 % | 1.7 % |
+| Lq | 1 % | 3 % |
+| KV | 0.3 % | 1.2 % |
+| inertia | 1 % | 3 % |
+| total friction | 1.5 % | 10 % |
+
+Dry and viscous friction taken separately are much less precise: only their sum at the speeds of the test is reliable. On a real board, the scale errors of the current sense (often a few percent) and of the bus voltage are added to these.
+
+## When it refuses
+
+| `why` | Meaning | What to do |
+|---|---|---|
+| `NOT_READY` | `initFOC()` failed, or there is no driver or current sense | Read the debug output of `initFOC()`. For a motor under 0.1 ohm: see below |
+| `OVERCURRENT` | Current above the limit, several times | Shorter steps |
+| `NO_CURRENT` | The test current is not reached | Wires, current sensors, `voltage_sensor_align`, `voltage_limit` |
+| `SENSE_WRONG` | The current is not where the voltage puts it, or does not follow | Current sensor dead, swapped or inverted, phase open |
+| `BAD_FIT` | The readings match no motor | Shorter steps for a very small inductance, more current |
+| `NOT_FOLLOWED` | The rotor does not turn, or was lost | Free the rotor, check the angle sensor, change the current limit |
+| `HALVES_DIFFER` | The two halves of the test disagree | Something changed during the test: load, supply |
+| `TOO_SLOW` | `step()` comes too late | More PWM periods per step |
+
+Motors that are hard to measure, whatever the settings:
+
+- **Very low resistance** (under about 0.1 ohm): the check of the current sensors in `initFOC()` applies a voltage that the dead time takes almost entirely, and fails for lack of current. If you know that your current sensing is right (order and signs of the phases), set `current_sense.skip_align = true`: the measurement applies its own ramp, and still refuses a sensor that is dead or inverted.
+- **Very small inductance** (about 0.02 mH): the current moves too much between two steps.
+- **Large inductance for weak magnets**: at the test current the inductance takes all the voltage before the back-EMF is seen. Lower the current limit.
+- **High resistance with a low voltage limit**: no voltage left to turn.
+
+## What it cannot see
+
+A value that is wrong everywhere in the same way: supply voltage, pole pairs, scale of the current sense. Nor a bad contact of 0.1 ohm on one phase, which is taken for resistance, or a constant extra load, which is taken for friction. Compare with a multimeter once.
+
+## Protection
+
+The measurement stops above `motor.current_limit`, but this stop reads the same current sensors. If one dies while the motor turns, the real current was 8 A at most for a limit of 5 A, for a few milliseconds, on the simulated board. If the program itself is held up for 5 ms while the motor turns, nothing can react: 20 A for 4 ms on the same board. Keep long interrupts away, and keep the overcurrent protection of your driver on.
