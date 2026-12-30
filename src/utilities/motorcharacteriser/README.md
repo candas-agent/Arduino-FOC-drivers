@@ -101,24 +101,24 @@ In short; the details and the formulas are in the comments of [MotorCharacterise
 
 1. **Rotor held.** The voltage rises slowly until the test current flows, which brings the rotor in place. Then twelve voltage levels, up and down: the slope gives the resistance, the rest is what the dead time takes. Then small voltage steps along the magnets and across them: how fast the current changes gives Ld and Lq.
 2. **Rotor turning.** The current loop, tuned with these values, pushes the rotor forward and back several times. The voltage left once resistance, inductance and dead time are taken out is the back-EMF: its size gives KV, its direction gives the angle of the rotor. The change of speed for a known torque gives inertia and friction, all found together by least squares over at least one turn.
-3. **Checks.** The first and second half of the turning test must agree, and the spread between parts of the test gives the margins.
+3. **Checks.** The first and second half of the turning test must agree, and the spread between parts of the test gives the margins. If they are not good enough, the turning test is done once more, for 4 seconds instead of 1.
 
-If the rotor is lost, it is left to slow down and launched again more gently, up to 7 times, and for about 45 seconds at most.
+If the rotor is lost, it is left to slow down and launched again with less current, up to 7 times, and for about 45 seconds at most.
 
 The method for the mechanical part is the regression used by SINDy (sparse identification of nonlinear dynamics), with the terms of the motor equations chosen in advance.
 
 ## Precision
 
-Simulated motors, 125 us per step. 100 random motors that were never used to set the method (0.03 to 3 ohm, 4 to 20 pole pairs, 12 to 36 V), with noise, dead time, cogging and current sensor errors of a real board: 94 to 97 accepted, depending on the sensor. On another 100, with an encoder: 89.
+Simulated motors, 125 us per step. 100 random motors that were never used to set the method (0.03 to 3 ohm, 4 to 20 pole pairs, 12 to 36 V), with noise, dead time, cogging and current sensor errors of a real board: 97 to 99 measured, depending on the sensor (98 with an encoder). One motor of the 100 was measured with an inertia 16 % too high, outside its margin.
 
 | | median error | 9 motors out of 10 within |
 |---|---|---|
-| R | 0.2 % | 0.4 % |
-| Ld | 0.5 % | 1.7 % |
-| Lq | 1 % | 3 % |
-| KV | 0.3 % | 1.2 % |
-| inertia | 1 % | 3 % |
-| total friction | 1.5 % | 10 % |
+| R | 0.1 % | 0.5 % |
+| Ld | 0.5 % | 2.3 % |
+| Lq | 0.7 % | 1.9 % |
+| KV | 0.2 % | 1 % |
+| inertia | 1 % | 2.1 % |
+| total friction | 1.5 % | 8 % |
 
 Dry and viscous friction taken separately are much less precise: only their sum at the speeds of the test is reliable. On a real board, the scale errors of the current sense (often a few percent) and of the bus voltage are added to these.
 
@@ -139,7 +139,8 @@ Motors that are hard to measure, whatever the settings:
 
 - **Very low resistance** (under about 0.1 ohm): the check of the current sensors in `initFOC()` applies a voltage that the dead time takes almost entirely, and fails for lack of current. If you know that your current sensing is right (order and signs of the phases), set `current_sense.skip_align = true`: the measurement applies its own ramp, and still refuses a sensor that is dead or inverted.
 - **Very small inductance** (about 0.02 mH): the current moves too much between two steps.
-- **Large inductance for weak magnets**: at the test current the inductance takes all the voltage before the back-EMF is seen. Lower the current limit.
+- **Large inductance for weak magnets** (inductance x current more than twice the flux of the magnets): the inductance hides the back-EMF. Lower the current limit.
+- **Strong friction** (more than a quarter of the torque of the test) with a light rotor and a high resistance: it stops too quickly to be followed.
 - **High resistance with a low voltage limit**: no voltage left to turn.
 
 ## What it cannot see
@@ -148,4 +149,4 @@ A value that is wrong everywhere in the same way: supply voltage, pole pairs, sc
 
 ## Protection
 
-The measurement stops above `motor.current_limit`, but this stop reads the same current sensors. If one dies while the motor turns, the real current was 11 A at most for a limit of 5 A, for a few milliseconds, on the simulated board. If the program itself is held up for 5 ms while the motor turns, nothing can react: 20 A for 4 ms on the same board. Keep long interrupts away, and keep the overcurrent protection of your driver on.
+The measurement stops above `motor.current_limit`, but this stop reads the same current sensors. Before each launch it checks that they still see the current. If one dies later, while the motor turns, the loop pushes the real current up until the fault is seen: on the simulated board, for a limit of 5 A and faults at 14 different moments, 21 A at worst, above 6.5 A for 6 ms at most. If the program itself is held up for 5 ms while the motor turns, nothing can react: 20 A for 4 ms on the same board. Keep long interrupts away, and keep the overcurrent protection of your driver on.
