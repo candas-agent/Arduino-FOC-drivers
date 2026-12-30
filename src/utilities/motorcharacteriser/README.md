@@ -144,4 +144,4 @@ A value that is wrong everywhere in the same way: supply voltage, pole pairs, sc
 
 ## Protection
 
-The measurement stops above `motor.current_limit`, but this stop reads the same current sensors. If one dies while the motor turns, the real current was 8 A at most for a limit of 5 A, for a few milliseconds, on the simulated board. If the program itself is held up for 5 ms while the motor turns, nothing can react: 20 A for 4 ms on the same board. Keep long interrupts away, and keep the overcurrent protection of your driver on.
+The measurement stops above `motor.current_limit`, but this stop reads the same current sensors. If one dies while the motor turns, the real current was 11 A at most for a limit of 5 A, for a few milliseconds, on the simulated board. If the program itself is held up for 5 ms while the motor turns, nothing can react: 20 A for 4 ms on the same board. Keep long interrupts away, and keep the overcurrent protection of your driver on.
