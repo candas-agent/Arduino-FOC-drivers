@@ -111,6 +111,14 @@ void MotorCharacteriser::start(float step_seconds, float limit) {
   saved_filter_d = motor.LPF_current_d.Tf;
   saved_filter_q = motor.LPF_current_q.Tf;
 
+  saved_controller = motor.controller;
+  saved_torque = motor.torque_controller;
+  saved_ff_current = motor.feed_forward_current;
+  saved_ff_voltage = motor.feed_forward_voltage;
+  motor.controller = MotionControlType::velocity_openloop;
+  motor.torque_controller = TorqueControlType::foc_current;
+  motor.feed_forward_current.q = 0;
+
   motor.enable();
   motor.setPhaseVoltage(0, 0, 0);
   voltage_sent = voltage_before = {0, 0};
@@ -213,6 +221,11 @@ bool MotorCharacteriser::stop(Why cause) {
 
 void MotorCharacteriser::restoreMotor() {
   motor.disable();
+  motor.controller = saved_controller;
+  motor.torque_controller = saved_torque;
+  motor.feed_forward_current = saved_ff_current;
+  motor.feed_forward_voltage = saved_ff_voltage;
+  motor.current_sp = 0;
   motor.PID_current_d = saved_pid_d;
   motor.PID_current_q = saved_pid_q;
   motor.LPF_current_d.Tf = saved_filter_d;
@@ -594,37 +607,32 @@ bool MotorCharacteriser::turn(const Reading& reading) {
   }
 
   updateVector();
-  const DQCurrent_s current = motor.current_sense->getDQCurrents(reading.now, _normalizeAngle(vector_angle));
   const DQCurrent_s wanted = wantedCurrent();
-
-  // current loop of the library, plus what is known in advance: the other axis, the back-EMF
-  Command command;
-  command.d = motor.PID_current_d(wanted.d - current.d);
-  command.q = motor.PID_current_q(wanted.q - current.q);
-  const bool pushes_hard = length(command.d, command.q) > 2 * (R * test_current + 1.5f * dead_volts) + emf_visible;
+  // what is known in advance: the other axis, the back-EMF
   const float inductance_speed = (Ld + Lq) / 2 * vector_speed;
-  command.d -= inductance_speed * wanted.q;
-  command.q += inductance_speed * wanted.d;
+  motor.feed_forward_voltage = {-inductance_speed * wanted.q, inductance_speed * wanted.d};
   if (emf_forward > emf_visible / 3) {
     const Direction dir = direction(emf_forward_angle + _PI_2 +
                                     (following ? rotor_speed : vector_speed) *
                                         (steps_in_block + steps_per_block * .5f + 1.5f) * step_time -
-                                    vector_angle - vector_speed * step_time * 1.5f);
-    command.d += emf_forward * dir.cosine;
-    command.q += emf_forward * dir.sine;
+                                    vector_angle);
+    motor.feed_forward_voltage.d += emf_forward * dir.cosine;
+    motor.feed_forward_voltage.q += emf_forward * dir.sine;
   }
-  voltage_size = length(command.d, command.q);
-
-  // The current no longer follows what is asked: a sensor that died or a phase that opened. Nothing else would stop the
-  // voltage from rising, the overcurrent stop reads the same sensors.
-  const bool far = length(wanted.d - current.d, wanted.q - current.q) > .8f * test_current;
+  motor.shaft_angle = vector_angle / motor.pole_pairs;
+  motor.current_sp = wanted.q;
+  motor.feed_forward_current.d = wanted.d;
+  motor.loopFOC();
+  voltage_before = voltage_sent;
+  voltage_sent = {motor.Ualpha, motor.Ubeta};
+  updateEdgeRipple();
+  voltage_size = length(motor.voltage.d, motor.voltage.q);
+  const bool pushes_hard = length(motor.voltage.d - motor.feed_forward_voltage.d, motor.voltage.q - motor.feed_forward_voltage.q) >
+                           2 * (R * test_current + 1.5f * dead_volts) + emf_visible;
+  const bool far = length(wanted.d - motor.current.d, wanted.q - motor.current.q) > .8f * test_current;
   time_not_following = max(0.f, time_not_following + (pushes_hard || far ? step_time : -step_time));
   if (time_not_following > .001f) return launchWeaker(SENSE_WRONG);
-
   last_current = reading.now;
-  command.angle = _normalizeAngle(vector_angle + vector_speed * step_time * 1.5f);  // where it will be when it acts
-  apply(command);
-  // after the new voltage: a slow sensor (I2C) must not make it late
   if (with_sensor) readSensor();
   return true;
 }
@@ -671,7 +679,6 @@ DQCurrent_s MotorCharacteriser::wantedCurrent() {
 //   error = zero - speed x lag + once per turn (magnet or disc off centre, sine and cosine)
 // Least squares over the test, solved in finish(). The speed is divided by 256 to keep the sums of similar sizes.
 void MotorCharacteriser::readSensor() {
-  motor.sensor->update();
   sensor_angle = motor.electricalAngle();
   if (following && blocks * block_time > SETTLING_TIME && emf_forward > 1.5f * emf_visible) {
     // rotor_angle: middle of the block in progress
@@ -1073,7 +1080,6 @@ __attribute__((noinline)) void MotorCharacteriser::apply(const Command& command)
   motor.setPhaseVoltage(command.q, command.d, command.angle);
   voltage_before = voltage_sent;
   voltage_sent = {motor.Ualpha, motor.Ubeta};
-  if (at == TURN) updateEdgeRipple();
 }
 
 // Voltage lost in the dead time: each phase loses dead_volts x i / (|i| + knee), i being the current at its two switching

@@ -178,6 +178,10 @@ class MotorCharacteriser {
 
   // ---- State of the whole measurement ----
   BLDCMotor& motor;
+  MotionControlType saved_controller;
+  TorqueControlType saved_torque;
+  DQCurrent_s saved_ff_current;
+  DQVoltage_s saved_ff_voltage;
   PIDController saved_pid_d{0, 0, 0, 0, 0}, saved_pid_q{0, 0, 0, 0, 0};  // current loop of the program, given back
   float saved_filter_d, saved_filter_q;                                  // at the end
   float current_max;                                                     // above it: stop [A]
