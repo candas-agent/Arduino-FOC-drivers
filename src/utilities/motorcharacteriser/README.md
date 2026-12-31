@@ -54,7 +54,7 @@ A complete sketch: [motor_characteriser.ino](../../../examples/utilities/motor_c
 ```c++
 meter.start(125e-6f);   // time between two steps [s]
 // then every 125 us
-if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
+if (!meter.step()) { /* finished: meter.stage is DONE or REFUSED */ }
 ```
 
 `run(limit, periods)` accepts a current limit for the measurement only, and the number of PWM periods per step. Without it, `run()` times the MCU and chooses.
@@ -86,13 +86,13 @@ After a success it writes into the motor: `phase_resistance`, `phase_inductance`
 
 | In the object | |
 |---|---|
-| `R`, `Ld`, `Lq` | [ohm], [H] |
-| `flux` | flux linkage [Wb]; KV is in `motor.KV_rating` |
-| `inertia`, `dry`, `viscous` | [kg.m2], [N.m], [N.m.s/rad] |
-| `R_margin`, `Ld_margin`... | the real value should be within this, about 9 times out of 10 |
-| `dead_volts` | voltage lost by each phase [V] |
+| `phase_resistance`, `axis_inductance.d`, `axis_inductance.q` | [ohm], [H] |
+| `flux_linkage` | flux linkage [Wb]; KV is in `motor.KV_rating` |
+| `inertia`, `dry_friction`, `viscous_friction` | [kg.m2], [N.m], [N.m.s/rad] |
+| `phase_resistance_margin`, `axis_inductance_margin.d`... | the real value should be within this, about 9 times out of 10 |
+| `deadtime_voltage` | voltage lost by each phase [V] |
 | `zero_shift`, `sensor_lag` | with a sensor: error of the zero [rad, electrical], delay of the sensor [s] |
-| `why`, `reason()` | why it was refused |
+| `refusal_cause`, `reason()` | why it was refused |
 | `seconds`, `tries` | duration, number of times the rotor was launched |
 
 ## How it works
@@ -160,7 +160,7 @@ An encoder with its own bearings adds its friction and inertia to those of a sma
 
 The same object and the same code: `MotorCharacteriser meter(motor)` with a `StepperMotor` (two H-bridges, 4PWM driver) or a `HybridStepperMotor` (three phase driver: coil A between phases A and C, coil B between B and C).
 
-- `R`, `Ld`, `Lq` are those of one coil, as in the data sheet. The KV is the one SimpleFOC uses for steppers: speed in rpm / (peak back-EMF of a coil x sqrt(2)).
+- The resistance and the inductances are those of one coil, as in the data sheet. The KV is the one SimpleFOC uses for steppers: speed in rpm / (peak back-EMF of a coil x sqrt(2)).
 - `StepperMotor` needs the current of each coil **with its sign**: inline current sensing. A shunt under the H-bridge gives only the size.
 - On a three phase driver, phase C carries the current of both coils: up to 1.41 times the current of a coil. In the simulated tests, at 60 % of `motor.current_limit` per coil, phase C reached the limit itself. Choose it for the driver too.
 - The rotor of a bare stepper is very light: the test speeds it up about 50 times faster than a wheel. Use 62 or 125 us per step. At 250 us it was refused bare and measured with a load. A slow I2C sensor needs 125.
@@ -186,7 +186,7 @@ Faults tried on it, as for the other motors: a dead or inverted current sensor, 
 
 ## When it refuses
 
-| `why` | Meaning | What to do |
+| `refusal_cause` | Meaning | What to do |
 |---|---|---|
 | `NOT_READY` | `initFOC()` failed, or there is no driver or current sense | Read the debug output of `initFOC()`. For a motor under 0.1 ohm: see below |
 | `OVERCURRENT` | Current above the limit, several times | Shorter steps |
