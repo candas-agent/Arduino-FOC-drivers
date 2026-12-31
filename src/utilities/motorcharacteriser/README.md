@@ -61,9 +61,9 @@ if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
 
 ## What it needs
 
-- `BLDCMotor`, a 3PWM or 6PWM driver, and current sensing on at least two phases that gives a reading at each step, taken at the same instant of the PWM period (low-side sensing with a hardware trigger).
+- `BLDCMotor`, a 3PWM or 6PWM driver, and current sensing on two or three phases (6PWM with three: same precision on the simulated board) that gives a reading at each step, taken at the same instant of the PWM period (low-side sensing with a hardware trigger).
 - Between 62 and 250 us per step. At 500 us it still works on the motor tested, with more retries.
-- A rotor at rest when it starts, free to turn, and nothing that changes its load during the test. If the rotor still turns at the start, the measurement waits for it to stop, and refuses after 6 seconds.
+- A rotor at rest when it starts, free to turn, and nothing that changes its load during the test. If the rotor still turns at the start, the measurement waits for it to stop, and refuses after 6 seconds. A fast one is not braked: the driver is switched off meanwhile.
 - About 15 kB of flash and 2 kB of RAM on STM32, 1 kB of flash less without `print()` and `reason()`, or with `SIMPLEFOC_DISABLE_DEBUG`. A program with it does not fit in an STM32F103C8 (64 kB) by about 1.5 kB, unless it is built with `SIMPLEFOC_DISABLE_DEBUG` (6.6 kB less in all). Declare the object inside a function, and its RAM is free again afterwards.
 - A Simple FOC version that has `tuneCurrentController()` and `axis_inductance` (2.4.0). KV can be 2 % off with the `_sqrt()` of 2.4.0, which has an error of a few percent; with an accurate one the error is 0.1 % on the same motor.
 
@@ -72,14 +72,14 @@ if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
 | You give | What it is used for |
 |---|---|
 | **Pole pairs** | Must be right. With an encoder or a magnetic sensor an error is refused (`SENSOR_DIFFERS`), and `pole_pairs_seen` gives the number found. With Hall sensors or no sensor it is not seen: 14 instead of 15 gives KV 7 % too high, inertia 12 % too low |
-| **`driver.voltage_power_supply`** | Must be right, and an error is not seen: all the results follow it. Measure it, or give the reading of the board |
+| **`driver.voltage_power_supply`** | Must be right: all the results follow it. An error is seen only if you give the KV, see [below](#what-it-cannot-see-alone). Measure it, or give the reading of the board |
 | `motor.current_limit` | The test uses 60 % of it, and stops above it. Too low (2 A on a motor of 0.2 ohm) the voltage lost in the dead time hides the rest: refused. Raise it only as far as the motor and the driver allow. Motors under 0.1 ohm need more: see [below](#very-low-resistance) |
 | `motor.voltage_sensor_align` | The first voltage ramp never goes above 1.5 times this value. Too low: refused for lack of current |
 | `motor.voltage_limit`, `driver.voltage_limit` | Limit the speed reached and, with the value above, the first ramp. Too low for the resistance of the motor: refused |
 | Shunt and gain of the current sense | They must suit the motor, see [small currents](#small-currents). The scale of the results: both phases 20 % low give R and L 25 % too high, without a warning |
 | A sensor (Hall, encoder, magnetic, SPI or I2C...) | Tells where the rotor is at low speed. Its zero is checked, and `motor.zero_electric_angle` corrected if it is more than 2 degrees off. A slow I2C sensor needs 125 us per step |
 | No sensor | Set `motor.controller = MotionControlType::velocity_openloop` before `initFOC()`, as for any sketch without sensor. A current vector turns the rotor, slowly faster, until its back-EMF is seen. Same precision |
-| `phase_resistance`, `phase_inductance`, `KV_rating` already given | Not used by the measurement, and replaced by the measured values. It does not need a rough value to start from |
+| `phase_resistance`, `KV_rating` already given (`BLDCMotor(15, R, KV)`) | Not used by the measurement, and replaced by the measured values. Compared with them at the end: see [below](#what-it-cannot-see-alone) |
 | `current_sense.skip_align = true` | For motors under about 0.1 ohm, see below |
 
 After a success it writes into the motor: `phase_resistance`, `phase_inductance`, `axis_inductance`, `KV_rating`, and `zero_electric_angle` as said above. `phase_resistance` and `KV_rating` also change how SimpleFOC computes voltages in some modes, in particular voltage and estimated current control. After a refusal, the resistance and the inductances may already have been written if the first part succeeded: `KV_rating` has not.
@@ -179,9 +179,18 @@ Motors that are hard to measure, whatever the settings:
 - **Strong friction** (more than a quarter of the torque of the test) with a light rotor and a high resistance: it stops too quickly to be followed.
 - **High resistance with a low voltage limit**: no voltage left to turn.
 
-## What it cannot see
+## What it cannot see alone
 
-A value that is wrong everywhere in the same way: supply voltage, pole pairs without an encoder or magnetic sensor, scale of the current sense. Nor a bad contact of 0.1 ohm on one phase, which is taken for resistance, or a constant extra load, which is taken for friction. Compare with a multimeter once.
+A value that is wrong everywhere in the same way: supply voltage, scale of the current sense, pole pairs without an encoder or magnetic sensor. Something known from elsewhere can show it. Give the KV and the phase resistance of the data sheet (half of the value between two wires) when you create the motor:
+
+| Field | Meaning | `print()` warns |
+|---|---|---|
+| `supply_scale` | real supply voltage / `voltage_power_supply`, if the KV given is right | more than 12 % from 1. Also the sign of wrong pole pairs |
+| `sense_scale` | current read / real current, if the KV and the resistance given are right | more than 15 % from 1 |
+
+It is a warning, not a refusal: data sheets are often 5 to 10 % off, and the resistance changes by 0.4 % per degree. On the simulated board: 22 V instead of 26 gives 0.84, sensors that read 30 % too much give 1.30.
+
+Still not seen: a bad contact of 0.1 ohm on one phase, which is taken for resistance, a constant extra load, which is taken for friction, and 14 pole pairs instead of 15 without an encoder or magnetic sensor. Compare with a multimeter once.
 
 ## Protection
 
