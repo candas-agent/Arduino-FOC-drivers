@@ -64,7 +64,7 @@ if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
 - `BLDCMotor`, a 3PWM or 6PWM driver, and current sensing on at least two phases that gives a reading at each step, taken at the same instant of the PWM period (low-side sensing with a hardware trigger).
 - Between 62 and 250 us per step. At 500 us it still works on the motor tested, with more retries.
 - A rotor at rest when it starts, free to turn, and nothing that changes its load during the test. A rotor that still turns at the start gives wrong values, without a warning.
-- About 14 kB of flash and 2 kB of RAM on STM32, 1 kB of flash less without `print()` and `reason()`, or with `SIMPLEFOC_DISABLE_DEBUG`. A program with it just fits an STM32F103C8 (64 kB), with almost nothing left. Declare the object inside a function, and its RAM is free again afterwards.
+- About 14 kB of flash and 2 kB of RAM on STM32, 1 kB of flash less without `print()` and `reason()`, or with `SIMPLEFOC_DISABLE_DEBUG`. A program with it and `print()` is a few hundred bytes too large for an STM32F103C8 (64 kB): leave out one of the two texts above. Declare the object inside a function, and its RAM is free again afterwards.
 - A Simple FOC version that has `tuneCurrentController()` and `axis_inductance` (2.4.0). KV can be 2 % off with the `_sqrt()` of 2.4.0, which has an error of a few percent; with an accurate one the error is 0.1 % on the same motor.
 
 ## What it does with what you give
@@ -73,7 +73,7 @@ if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
 |---|---|
 | **Pole pairs** | Must be right, and an error is not seen: 14 instead of 15 gives KV 7 % too high, inertia 12 % too low |
 | **`driver.voltage_power_supply`** | Must be right, and an error is not seen: all the results follow it. Measure it, or give the reading of the board |
-| `motor.current_limit` | The test uses 60 % of it, and stops above it. Too low (2 A on a motor of 0.2 ohm) the voltage lost in the dead time hides the rest: refused. Raise it only as far as the motor and the driver allow |
+| `motor.current_limit` | The test uses 60 % of it, and stops above it. Too low (2 A on a motor of 0.2 ohm) the voltage lost in the dead time hides the rest: refused. Raise it only as far as the motor and the driver allow. Motors under 0.1 ohm need more: see [below](#very-low-resistance) |
 | `motor.voltage_sensor_align` | The first voltage ramp never goes above 1.5 times this value. Too low: refused for lack of current |
 | `motor.voltage_limit`, `driver.voltage_limit` | Limit the speed reached and, with the value above, the first ramp. Too low for the resistance of the motor: refused |
 | Shunt and gain of the current sense | The scale of the results: both phases 20 % low give R and L 25 % too high, without a warning |
@@ -105,7 +105,7 @@ In short; the details and the formulas are in the comments of [MotorCharacterise
 
 If the rotor is lost, it is left to slow down and launched again with less current, up to 7 times, and for about 45 seconds at most.
 
-A rotor pushed back at speed sends its energy to the supply, and a lab supply does not take it: the voltage of the board rises. So the measurement lets the rotor slow down by itself first, and pushes it back only at low speed, where the resistance takes the energy.
+A rotor pushed back at speed sends its energy to the supply, and a lab supply does not take it: the voltage of the board rises. So the measurement brakes the rotor only as much as the resistance of the motor can turn into heat, with the rest of the current along the magnets, where it heats and gives no torque.
 
 The method for the mechanical part is the regression used by SINDy (sparse identification of nonlinear dynamics), with the terms of the motor equations chosen in advance.
 
@@ -124,6 +124,21 @@ Simulated motors, 125 us per step. 100 random motors that were never used to set
 
 Dry and viscous friction taken separately are much less precise: only their sum at the speeds of the test is reliable. On a real board, the scale errors of the current sense (often a few percent) and of the bus voltage are added to these.
 
+### Very low resistance
+
+100 other motors of 0.015 to 0.06 ohm, 125 us per step, encoder, `motor.current_limit` of 20 A (so 12 A in the motor): all measured. At 10 A, 29 of 30; at 5 A, 23 of 30, with larger errors. The voltage of the resistance is then small against what the dead time takes, and more current makes it larger.
+
+| | median error | 9 motors out of 10 within |
+|---|---|---|
+| R | 0.1 % | 0.2 % |
+| Ld | 1 % | 4.5 % |
+| Lq | 0.4 % | 3.9 % |
+| KV | 1.1 % | 2.2 % |
+| inertia | 1 % | 3 % |
+| total friction | 2.6 % | 14 % |
+
+Lq was 23 % wrong for the worst one. With such a small inductance the current ripples by several amperes in each PWM period, which changes what the dead time takes: the measurement calculates this ripple from the inductance and the PWM frequency. With 250 us per step the KV and the friction are about twice less exact.
+
 ## When it refuses
 
 | `why` | Meaning | What to do |
@@ -139,8 +154,8 @@ Dry and viscous friction taken separately are much less precise: only their sum 
 
 Motors that are hard to measure, whatever the settings:
 
-- **Very low resistance** (under about 0.1 ohm): the check of the current sensors in `initFOC()` applies a voltage that the dead time takes almost entirely, and fails for lack of current. If you know that your current sensing is right (order and signs of the phases), set `current_sense.skip_align = true`: the measurement applies its own ramp, and still refuses a sensor that is dead or inverted.
-- **Very small inductance** (about 0.02 mH): the current moves too much between two steps.
+- **Very low resistance** (under about 0.1 ohm): the check of the current sensors in `initFOC()` applies a voltage that the dead time takes almost entirely, and fails for lack of current. If you know that your current sensing is right (order and signs of the phases), set `current_sense.skip_align = true`: the measurement applies its own ramp, and still refuses a sensor that is dead or inverted. Raise the current limit too, see [below](#very-low-resistance).
+- **Very small inductance** (under about 0.015 mH): the inductances are less exact, see below.
 - **Large inductance for weak magnets** (inductance x current more than twice the flux of the magnets): the inductance hides the back-EMF. Lower the current limit.
 - **Strong friction** (more than a quarter of the torque of the test) with a light rotor and a high resistance: it stops too quickly to be followed.
 - **High resistance with a low voltage limit**: no voltage left to turn.
@@ -151,6 +166,6 @@ A value that is wrong everywhere in the same way: supply voltage, pole pairs, sc
 
 ## Protection
 
-Simulated with a lab supply that takes no energy back and 470 uF on the board, 100 random motors: the voltage rises by 1 % in most cases, 8 % for 9 motors out of 10, 60 % for the worst one, a motor that is refused after several launches. The class does not know the voltage of your board: with a board or a supply that is close to its limit, use a battery, or watch the voltage and call `motor.disable()`.
+Simulated with a lab supply that takes no energy back and 470 uF on the board, 100 random motors: the voltage rises by 1 % in most cases, 4 % for 9 motors out of 10, 45 % for the worst one. The class does not know the voltage of your board: with a board or a supply that is close to its limit, use a battery, or watch the voltage and call `motor.disable()`.
 
 The measurement stops above `motor.current_limit`, but this stop reads the same current sensors. Before each launch it checks that they still see the current. If one dies later, while the motor turns, the loop pushes the real current up until the fault is seen: on the simulated board, for a limit of 5 A and faults at 14 different moments, 21 A at worst, above 6.5 A for 6 ms at most. If the program itself is held up for 5 ms while the motor turns, nothing can react: 20 A for 4 ms on the same board. Keep long interrupts away, and keep the overcurrent protection of your driver on.
