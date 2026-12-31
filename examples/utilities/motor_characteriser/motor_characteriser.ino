@@ -2,7 +2,7 @@
  * Measures the constants of a motor: phase resistance, Ld, Lq, KV, inertia and friction.
  *
  * It is the usual setup() of a SimpleFOC program with low-side current sensing, and one more line at the end.
- * Send G on the serial monitor to start: THE MOTOR TURNS, it must be free to turn. It takes about 5 seconds.
+ * Send G on the serial monitor to start: THE MOTOR TURNS, it must be free to turn. It takes 5 to 20 seconds.
  * See src/utilities/motorcharacteriser/README.md first, for the settings and the limits.
  *
  * Change the pins, the pole pairs, the supply voltage and the limits to those of your board and motor.

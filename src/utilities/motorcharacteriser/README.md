@@ -1,6 +1,6 @@
 # Motor characteriser
 
-Measures the constants of a BLDC motor with the board that drives it, in about 5 seconds:
+Measures the constants of a BLDC motor with the board that drives it, in 5 to 20 seconds:
 
 - phase resistance, d and q axis inductances
 - KV
@@ -63,7 +63,7 @@ if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
 
 - `BLDCMotor`, a 3PWM or 6PWM driver, and current sensing on at least two phases that gives a reading at each step, taken at the same instant of the PWM period (low-side sensing with a hardware trigger).
 - Between 62 and 250 us per step. At 500 us it still works on the motor tested, with more retries.
-- A rotor at rest when it starts, free to turn, and nothing that changes its load during the test. A rotor that still turns at the start gives wrong values, without a warning.
+- A rotor at rest when it starts, free to turn, and nothing that changes its load during the test. If the rotor still turns at the start, the measurement waits for it to stop, and refuses after 6 seconds.
 - About 14 kB of flash and 2 kB of RAM on STM32, 1 kB of flash less without `print()` and `reason()`, or with `SIMPLEFOC_DISABLE_DEBUG`. A program with it and `print()` is a few hundred bytes too large for an STM32F103C8 (64 kB): leave out one of the two texts above. Declare the object inside a function, and its RAM is free again afterwards.
 - A Simple FOC version that has `tuneCurrentController()` and `axis_inductance` (2.4.0). KV can be 2 % off with the `_sqrt()` of 2.4.0, which has an error of a few percent; with an accurate one the error is 0.1 % on the same motor.
 
@@ -71,12 +71,12 @@ if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
 
 | You give | What it is used for |
 |---|---|
-| **Pole pairs** | Must be right, and an error is not seen: 14 instead of 15 gives KV 7 % too high, inertia 12 % too low |
+| **Pole pairs** | Must be right. With an encoder or a magnetic sensor an error is refused (`SENSOR_DIFFERS`), and `pole_pairs_seen` gives the number found. With Hall sensors or no sensor it is not seen: 14 instead of 15 gives KV 7 % too high, inertia 12 % too low |
 | **`driver.voltage_power_supply`** | Must be right, and an error is not seen: all the results follow it. Measure it, or give the reading of the board |
 | `motor.current_limit` | The test uses 60 % of it, and stops above it. Too low (2 A on a motor of 0.2 ohm) the voltage lost in the dead time hides the rest: refused. Raise it only as far as the motor and the driver allow. Motors under 0.1 ohm need more: see [below](#very-low-resistance) |
 | `motor.voltage_sensor_align` | The first voltage ramp never goes above 1.5 times this value. Too low: refused for lack of current |
 | `motor.voltage_limit`, `driver.voltage_limit` | Limit the speed reached and, with the value above, the first ramp. Too low for the resistance of the motor: refused |
-| Shunt and gain of the current sense | The scale of the results: both phases 20 % low give R and L 25 % too high, without a warning |
+| Shunt and gain of the current sense | They must suit the motor, see [small currents](#small-currents). The scale of the results: both phases 20 % low give R and L 25 % too high, without a warning |
 | A sensor (Hall, encoder, magnetic, SPI or I2C...) | Tells where the rotor is at low speed. Its zero is checked, and `motor.zero_electric_angle` corrected if it is more than 2 degrees off. A slow I2C sensor needs 125 us per step |
 | No sensor | Set `motor.controller = MotionControlType::velocity_openloop` before `initFOC()`, as for any sketch without sensor. A current vector turns the rotor, slowly faster, until its back-EMF is seen. Same precision |
 | `phase_resistance`, `phase_inductance`, `KV_rating` already given | Not used by the measurement, and replaced by the measured values. It does not need a rough value to start from |
@@ -100,8 +100,10 @@ After a success it writes into the motor: `phase_resistance`, `phase_inductance`
 In short; the details and the formulas are in the comments of [MotorCharacteriser.cpp](MotorCharacteriser.cpp), stage by stage.
 
 1. **Rotor held.** The voltage rises slowly until the test current flows, which brings the rotor in place. Then twelve voltage levels, up and down: the slope gives the resistance, the rest is what the dead time takes. Then small voltage steps along the magnets and across them: how fast the current changes gives Ld and Lq.
-2. **Rotor turning.** The current loop, tuned with these values, pushes the rotor forward and back several times. The voltage left once resistance, inductance and dead time are taken out is the back-EMF: its size gives KV, its direction gives the angle of the rotor. The change of speed for a known torque gives inertia and friction, all found together by least squares over at least one turn.
-3. **Checks.** The first and second half of the turning test must agree, and the spread between parts of the test gives the margins. If they are not good enough, the turning test is done once more, for 4 seconds instead of 1.
+2. **Rotor turning.** The current loop, tuned with these values, pushes the rotor forward and back several times. The voltage left once resistance, inductance and dead time are taken out is the back-EMF: its size gives KV, its direction gives the angle of the rotor. The change of speed for a known torque gives inertia and friction, all found together by least squares over at least one turn. Every other time, the rotor first slows down for up to 0.3 s without any current: then only the friction slows it, whatever the errors of the current sense.
+3. **Checks.** The first and second half of the turning test must agree, and the spread between parts of the test gives the margins. If they are not good enough, the turning test is done once more, for 4 seconds instead of 1. With an angle sensor, it must have turned as much as the back-EMF.
+
+The noise of the current sensors is measured first. If it is large for the current of the test, everything lasts longer, up to 4 times.
 
 If the rotor is lost, it is left to slow down and launched again with less current, up to 7 times, and for about 45 seconds at most.
 
@@ -111,33 +113,48 @@ The method for the mechanical part is the regression used by SINDy (sparse ident
 
 ## Precision
 
-Simulated motors, 125 us per step. 100 random motors that were never used to set the method (0.03 to 3 ohm, 4 to 20 pole pairs, 12 to 36 V), with noise, dead time, cogging and current sensor errors of a real board: 97 to 99 measured, depending on the sensor (98 with an encoder). One motor of the 100 was measured with an inertia 16 % too high, outside its margin.
+Simulated motors, 125 us per step, encoder. 100 random motors (0.03 to 3 ohm, 4 to 20 pole pairs, 12 to 36 V), with noise, dead time, cogging and current sensor errors of a real board: 98 measured. 50 others, never used before: 48 with an encoder or no sensor, 47 with a magnetic sensor, 46 with Hall sensors.
 
-| | median error | 9 motors out of 10 within |
-|---|---|---|
-| R | 0.1 % | 0.5 % |
-| Ld | 0.5 % | 2.3 % |
-| Lq | 0.7 % | 1.9 % |
-| KV | 0.2 % | 1 % |
-| inertia | 1 % | 2.1 % |
-| total friction | 1.5 % | 8 % |
+| | median error | 9 motors out of 10 within | the 50 others |
+|---|---|---|---|
+| R | 0.1 % | 0.4 % | 0.4 % |
+| Ld | 0.5 % | 1.3 % | 1.3 % |
+| Lq | 0.9 % | 1.8 % | 2.3 % |
+| KV | 0.3 % | 1.1 % | 1.2 % |
+| inertia | 0.7 % | 1.7 % | 2.4 % |
+| total friction | 1.1 % | 5 % | 9 % |
+
+The worst inertia was 11 % wrong, outside its margin, and the worst friction 72 % (without sensor).
 
 Dry and viscous friction taken separately are much less precise: only their sum at the speeds of the test is reliable. On a real board, the scale errors of the current sense (often a few percent) and of the bus voltage are added to these.
 
 ### Very low resistance
 
-100 other motors of 0.015 to 0.06 ohm, 125 us per step, encoder, `motor.current_limit` of 20 A (so 12 A in the motor): all measured. At 10 A, 29 of 30; at 5 A, 23 of 30, with larger errors. The voltage of the resistance is then small against what the dead time takes, and more current makes it larger.
+49 other motors of 0.015 to 0.06 ohm, 125 us per step, `motor.current_limit` of 20 A (so 12 A in the motor): 48 measured with an encoder, 46 without sensor. An earlier version measured 29 of 30 at 10 A and 23 of 30 at 5 A, with larger errors. The voltage of the resistance is then small against what the dead time takes, and more current makes it larger.
 
 | | median error | 9 motors out of 10 within |
 |---|---|---|
-| R | 0.1 % | 0.2 % |
-| Ld | 1 % | 4.5 % |
-| Lq | 0.4 % | 3.9 % |
-| KV | 1.1 % | 2.2 % |
-| inertia | 1 % | 3 % |
-| total friction | 2.6 % | 14 % |
+| R | 0.1 % | 0.3 % |
+| Ld | 0.3 % | 0.7 % |
+| Lq | 0.4 % | 1.3 % |
+| KV | 0.9 % | 2.2 % |
+| inertia | 1 % | 3.6 % |
+| total friction | 2.4 % | 23 % |
 
-Lq was 23 % wrong for the worst one. With such a small inductance the current ripples by several amperes in each PWM period, which changes what the dead time takes: the measurement calculates this ripple from the inductance and the PWM frequency. With 250 us per step the KV and the friction are about twice less exact.
+With such a small inductance the current ripples by several amperes in each PWM period, which changes what the dead time takes: the measurement calculates this ripple from the inductance and the PWM frequency. With 250 us per step the KV and the friction are about twice less exact.
+
+### Small currents
+
+Gimbal motors are measured with a few hundred milliamperes, and only a few tens of them go into the friction. A current sense made for 40 A does not see that well. Simulated with `motor.current_limit` of 1 A, 4 starts, each kind of sensor:
+
+| | usual sense of small boards (0.5 V/A) | B-G431B-ESC1 (0.027 V/A) |
+|---|---|---|
+| GM5208 (7.6 ohm, KV 24) | all measured, 6 s; R, KV 1 %, inductances 1 %, inertia 2 %, friction 6 % | 3 or 4 of 4, about 18 s; inertia 4 %, friction 7 % |
+| 2804 (2.5 ohm, KV 220) | all measured, 6 to 12 s; everything within 2 % | all measured, 12 to 23 s; friction 6 % |
+
+With 1.5 A the GM5208 is measured every time on that second board. So: if it answers `HALVES_DIFFER`, raise the current limit as far as the motor allows. With a heavy camera on it, use a board made for small currents: the inertia was 12 % wrong on the ESC1.
+
+An encoder with its own bearings adds its friction and inertia to those of a small motor: they are part of the result.
 
 ## When it refuses
 
@@ -149,7 +166,9 @@ Lq was 23 % wrong for the worst one. With such a small inductance the current ri
 | `SENSE_WRONG` | The current is not where the voltage puts it, or does not follow | Current sensor dead, swapped or inverted, phase open |
 | `BAD_FIT` | The readings match no motor | Shorter steps for a very small inductance, more current |
 | `NOT_FOLLOWED` | The rotor does not turn, or was lost | Free the rotor, check the angle sensor, change the current limit |
-| `HALVES_DIFFER` | The two halves of the test disagree | Something changed during the test: load, supply |
+| `HALVES_DIFFER` | The two halves of the test disagree | Something changed during the test: load, supply. Or a current too small for the current sensors: raise the limit |
+| `ROTOR_TURNS` | The rotor still turned after 6 seconds | Let it stop first |
+| `SENSOR_DIFFERS` | The angle sensor did not turn as much as the back-EMF | Number of pole pairs, see `pole_pairs_seen`. Sensor stuck or slipping on the shaft |
 | `TOO_SLOW` | `step()` comes too late | More PWM periods per step |
 
 Motors that are hard to measure, whatever the settings:
@@ -162,10 +181,10 @@ Motors that are hard to measure, whatever the settings:
 
 ## What it cannot see
 
-A value that is wrong everywhere in the same way: supply voltage, pole pairs, scale of the current sense. Nor a bad contact of 0.1 ohm on one phase, which is taken for resistance, or a constant extra load, which is taken for friction. Compare with a multimeter once.
+A value that is wrong everywhere in the same way: supply voltage, pole pairs without an encoder or magnetic sensor, scale of the current sense. Nor a bad contact of 0.1 ohm on one phase, which is taken for resistance, or a constant extra load, which is taken for friction. Compare with a multimeter once.
 
 ## Protection
 
 Simulated with a lab supply that takes no energy back and 470 uF on the board, 100 random motors: the voltage rises by 1 % in most cases, 4 % for 9 motors out of 10, 45 % for the worst one. The class does not know the voltage of your board: with a board or a supply that is close to its limit, use a battery, or watch the voltage and call `motor.disable()`.
 
-The measurement stops above `motor.current_limit`, but this stop reads the same current sensors. Before each launch it checks that they still see the current. If one dies later, while the motor turns, the loop pushes the real current up until the fault is seen: on the simulated board, for a limit of 5 A and faults at 14 different moments, 21 A at worst, above 6.5 A for 6 ms at most. If the program itself is held up for 5 ms while the motor turns, nothing can react: 20 A for 4 ms on the same board. Keep long interrupts away, and keep the overcurrent protection of your driver on.
+The measurement stops above `motor.current_limit`, but this stop reads the same current sensors. Before each launch it checks that they still see the current. If one dies later, while the motor turns, the loop pushes the real current up until the fault is seen: on the simulated board, for a limit of 5 A and faults at 14 different moments, 21 A at worst, above 6.5 A for 6 ms at most. If the program itself is held up for 5 ms while the motor turns, nothing can react: 27 A for 4 ms on the same board. Keep long interrupts away, and keep the overcurrent protection of your driver on.
