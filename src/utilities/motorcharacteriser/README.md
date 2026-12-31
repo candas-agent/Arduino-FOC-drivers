@@ -1,6 +1,6 @@
 # Motor characteriser
 
-Measures the constants of a BLDC motor with the board that drives it, in 5 to 20 seconds:
+Measures the constants of a BLDC or [stepper](#stepper-motors) motor with the board that drives it, in 5 to 20 seconds:
 
 - phase resistance, d and q axis inductances
 - KV
@@ -61,7 +61,7 @@ if (!meter.step()) { /* finished: meter.at is DONE or REFUSED */ }
 
 ## What it needs
 
-- `BLDCMotor`, a 3PWM or 6PWM driver, and current sensing on two or three phases (6PWM with three: same precision on the simulated board) that gives a reading at each step, taken at the same instant of the PWM period (low-side sensing with a hardware trigger).
+- `BLDCMotor`, a 3PWM or 6PWM driver (`StepperMotor` and `HybridStepperMotor`: see [below](#stepper-motors)), and current sensing on two or three phases (6PWM with three: same precision on the simulated board) that gives a reading at each step, taken at the same instant of the PWM period (low-side sensing with a hardware trigger).
 - Between 62 and 250 us per step. At 500 us it still works on the motor tested, with more retries.
 - A rotor at rest when it starts, free to turn, and nothing that changes its load during the test. If the rotor still turns at the start, the measurement waits for it to stop, and refuses after 6 seconds. A fast one is not braked: the driver is switched off meanwhile.
 - About 15 kB of flash and 2 kB of RAM on STM32, 1 kB of flash less without `print()` and `reason()`, or with `SIMPLEFOC_DISABLE_DEBUG`. A program with it does not fit in an STM32F103C8 (64 kB) by about 1.5 kB, unless it is built with `SIMPLEFOC_DISABLE_DEBUG` (6.6 kB less in all). Declare the object inside a function, and its RAM is free again afterwards.
@@ -155,6 +155,34 @@ Gimbal motors are measured with a few hundred milliamperes, and only a few tens 
 With 1.5 A the GM5208 is measured every time on that second board. So: if it answers `HALVES_DIFFER`, raise the current limit as far as the motor allows. With a heavy camera on it, use a board made for small currents: the inertia was 12 % wrong on the ESC1.
 
 An encoder with its own bearings adds its friction and inertia to those of a small motor: they are part of the result.
+
+### Stepper motors
+
+The same object and the same code: `MotorCharacteriser meter(motor)` with a `StepperMotor` (two H-bridges, 4PWM driver) or a `HybridStepperMotor` (three phase driver: coil A between phases A and C, coil B between B and C).
+
+- `R`, `Ld`, `Lq` are those of one coil, as in the data sheet. The KV is the one SimpleFOC uses for steppers: speed in rpm / (peak back-EMF of a coil x sqrt(2)).
+- `StepperMotor` needs the current of each coil **with its sign**: inline current sensing. A shunt under the H-bridge gives only the size.
+- On a three phase driver, phase C carries the current of both coils: up to 1.41 times the current of a coil. In the simulated tests, at 60 % of `motor.current_limit` per coil, phase C reached the limit itself. Choose it for the driver too.
+- The rotor of a bare stepper is very light: the test speeds it up about 50 times faster than a wheel. Use 62 or 125 us per step. At 250 us it was refused bare and measured with a load. A slow I2C sensor needs 125.
+- `current_limit` close to the rated current of the motor: with 1 A on a motor made for 1.7 A, 1 start out of 3 was refused with some sensors.
+- 0.9 degree motors (100 pole pairs): `initFOC()` finds the movement of its test too small and fails. Set `motor.sensor_direction` before calling it.
+
+Simulated NEMA 17 (17HS4401: 1.7 A, 1.5 ohm, 2.8 mH, 24 V; friction estimated), current sense of 0.5 V/A, 125 us, encoder, magnetic sensor or none, both wirings: about 5 s. R within 0.1 %, Ld 1 %, Lq 3 %, KV 0.5 %, inertia 3 %, friction 7 %. At 12 V on a three phase driver, KV 2 %. With a coarse sense (0.027 V/A), the friction of the bare motor is up to 37 % wrong; with a load it is correct.
+
+49 random motors, never used before: 47 or 48 measured.
+
+| 9 motors out of 10 within | two H-bridges | three phase driver |
+|---|---|---|
+| R | 0.1 % | 0.1 % |
+| Ld | 0.4 % | 0.5 % |
+| Lq | 2.4 % | 2.5 % |
+| KV | 0.3 % | 0.5 % |
+| inertia | 1.4 % | 1.9 % |
+| total friction | 22 % | 5 % |
+
+The large friction errors are on motors that have almost none (under 0.4 % of the holding torque). The torque that holds the rotor without current (detent) is not measured.
+
+Faults tried on it, as for the other motors: a dead or inverted current sensor, an open coil and a stopped rotor are refused. Not seen: the same as [below](#what-it-cannot-see-alone), and without sensor a supply that falls during the test. A sensor that dies while the motor turns let 7.5 A through at worst for a limit of 1.7 A, above 2.2 A for 20 ms, and both sensors 3.8 A for 67 ms.
 
 ## When it refuses
 
