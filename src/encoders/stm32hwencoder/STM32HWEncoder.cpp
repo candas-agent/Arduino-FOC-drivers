@@ -66,11 +66,13 @@ void STM32HWEncoder::init() {
         SIMPLEFOC_DEBUG("STM32HWEncoder pin B is not in the same timer as A");
         return;
     }
+    if (cpr > 0x10000 && !IS_TIM_32B_COUNTER_INSTANCE(InstanceA)) {
+        initialized = false;
+        SIMPLEFOC_DEBUG("STM32HWEncoder too many counts per turn for this 16-bit timer");
+        return;
+    }
     pinmap_pinout(_pinA, PinMap_TIM);
     pinmap_pinout(_pinB, PinMap_TIM);
-
-    // TODO check width:
-    //IS_TIM_32B_COUNTER_INSTANCE(InstanceA);
 
     // set up timer for encoder
     encoder_handle.Init.Period = cpr - 1;
