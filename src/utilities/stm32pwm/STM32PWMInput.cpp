@@ -2,6 +2,7 @@
 #include "./STM32PWMInput.h"
 #include <SimpleFOC.h>
 #include "communication/SimpleFOCDebug.h"
+#include "drivers/hardware_specific/stm32/stm32_timerutils.h"
 
 #if defined(_STM32_DEF_)
 
@@ -87,13 +88,7 @@ int STM32PWMInput::initialize(){
     // Check if the timer period is longer than the PWM period 
     // if it isnt set the perescaler to make it longer
     // Calculate timer clock frequency
-    uint32_t timer_clk = HAL_RCC_GetPCLK1Freq();
-    if (IS_TIM_CLOCK_DIVISION_INSTANCE(timer.Instance)) {
-        // If APB1 prescaler > 1, timer clock is doubled
-        if ((RCC->CFGR & RCC_CFGR_PPRE1) != RCC_CFGR_PPRE1_DIV1) {
-            timer_clk *= 2;
-        }
-    }
+    uint32_t timer_clk = stm32_getTimerClockFreq(&timer);
 
     // Calculate required period (in timer ticks) for one PWM period
     uint32_t desired_period_ticks = timer_clk / _pwm_freq;
