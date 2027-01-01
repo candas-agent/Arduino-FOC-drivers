@@ -81,6 +81,8 @@ void MXLEMMINGObserverSensor::update() {
       full_rotations -= 1;
       angle_track += full_rotation;
     }
+    // angle_track is the electrical angle plus whole electrical turns: remove the rounding errors
+    angle_track = electrical_angle + _2PI * roundf((angle_track - electrical_angle) / _2PI);
   }
   angle_prev = angle_track /_motor.pole_pairs;
   
