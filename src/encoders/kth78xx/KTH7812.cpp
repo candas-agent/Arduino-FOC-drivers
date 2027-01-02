@@ -195,21 +195,21 @@ uint16_t KTH7812::transfer16(uint16_t val){
 
 
 uint8_t KTH7812::readRegister(uint8_t reg){
-    uint16_t cmd = 0x8000 | ((reg&0x3F) << 8);
+    uint16_t cmd = 0x4000 | ((reg&0x3F) << 8);
     uint16_t resp = transfer16(cmd);
     resp = transfer16(0x0000);
     // TODO status
-    return resp & 0xFF;
+    return resp >> 8;
 };
 
 
 uint8_t KTH7812::writeRegister(uint8_t reg, uint8_t value){
-    uint16_t cmd = ((reg&0x3F) << 8) | (value & 0xFF);
+    uint16_t cmd = 0x8000 | ((reg&0x3F) << 8) | (value & 0xFF);
     uint16_t resp = transfer16(cmd);
     delayMicroseconds(20100); // wait for write to complete
     resp = transfer16(0x0000);
     // TODO status
-    return (resp & 0xFF); // TODO response value
+    return resp >> 8;
 };
 
 
