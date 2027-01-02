@@ -30,5 +30,5 @@ uint16_t MagneticSensorAS5145::readRawAngleSSI() {
     uint16_t value = spi->transfer16(0x0000);
     //uint16_t parity = spi->transfer(0x00);
     spi->endTransaction();
-    return (value>>3)&0x1FFF; // TODO this isn't what I expected from the datasheet... maybe there's a leading 0 bit?
+    return (value>>3)&0x0FFF; // the first bit is the level of the idle line
 }; // 12bit angle value
