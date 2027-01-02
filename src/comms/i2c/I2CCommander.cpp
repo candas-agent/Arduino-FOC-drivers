@@ -119,6 +119,7 @@ bool I2CCommander::receiveRegister(uint8_t motorNum, uint8_t registerNum, int nu
                     reportMotors[i] = _wire->read();
                     reportRegisters[i] = _wire->read();
                 }
+                numReportRegisters = val;
             }
             else
                 commanderror = true;
