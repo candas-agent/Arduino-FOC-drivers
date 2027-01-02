@@ -105,8 +105,7 @@ BinaryIO& BinaryIO::operator>>(uint32_t &value) {
 
 
 BinaryIO& BinaryIO::operator>>(uint8_t &value) {
-    value = (uint8_t)_io.read();
-    remaining--;
+    remaining -= _io.readBytes(&value, 1);
     return *this;
 };
 
