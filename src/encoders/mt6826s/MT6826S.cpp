@@ -28,36 +28,23 @@ void MT6826S::init(SPIClass* _spi) {
 float MT6826S::getCurrentAngle(){
     uint32_t rawangle = readRawAngle15();
     if (checkcrc) {
-        if (lastcrc != calcCrc(rawangle, laststatus)) {
-            laststatus |= MT6826S_CRC_ERROR;
+        if (laststatus & MT6826S_CRC_ERROR)
             return -1; // return -1 to signal CRC error - the current angle has to be non-negative otherwise
-        }
     }
     return rawangle / (float)MT6826S_CPR * _2PI;
 };
 
 
-// calculate crc8 of 21 angle bits and 3 status bits
+// calculate crc8 of the 3 bytes with the angle and the status bits
 // polynomial: x^8 + x^2 + x + 1 = 0x07, (0xE0 reflected) init is 0x00, no final xor
 // TOOD table-based version
-uint8_t MT6826S::calcCrc(uint32_t angle, uint8_t status) {
+uint8_t MT6826S::calcCrc(const uint8_t* data) {
     uint8_t crc = 0x00;
-
-    uint8_t input = angle>>13;
-    crc ^= input;
-    for (int k = 8; k > 0; k--)
-        crc = (crc & (0x01<<7))?(crc<<1)^0x07:crc<<1;
-
-    input = (angle>>5) & 0xFF;
-    crc ^= input;
-    for (int k = 8; k > 0; k--)
-        crc = (crc & (0x01<<7))?(crc<<1)^0x07:crc<<1;
-
-    input = ((angle<<3) & 0xFF) | (status & 0x07);
-    crc ^= input;
-    for (int k = 8; k > 0; k--)
-        crc = (crc & (0x01<<7))?(crc<<1)^0x07:crc<<1;
-
+    for (int i = 0; i < 3; i++) {
+        crc ^= data[i];
+        for (int k = 8; k > 0; k--)
+            crc = (crc & (0x01<<7))?(crc<<1)^0x07:crc<<1;
+    }
     return crc;
 };
 
@@ -79,7 +66,8 @@ uint16_t MT6826S::readRawAngle15(){
         digitalWrite(nCS, HIGH);
     spi->endTransaction();
     laststatus = data[4]&0x07;
-    lastcrc = data[5];
+    if (checkcrc && data[5] != calcCrc(&data[2]))
+        laststatus |= MT6826S_CRC_ERROR;
     return (data[2] << 7) | ((data[3]>>1)&0x7F); // 15 bits only
 };
 
@@ -156,14 +144,14 @@ uint16_t MT6826S::getABZResolution(){
     MT6826SABZRes lo = {
 			.reg = readRegister(MT6826S_REG_ABZ_RES2)
 	};
-    return (hi << 6) | lo.abz_res_low;
+    return (hi << 4) | lo.abz_res_low;
 };
 void MT6826S::setABZResolution(uint16_t res){
-    uint8_t hi = (res >> 6);
+    uint8_t hi = (res >> 4);
     MT6826SABZRes lo = {
 			.reg = readRegister(MT6826S_REG_ABZ_RES2)
 	};
-    lo.abz_res_low = (res & 0x3F);
+    lo.abz_res_low = (res & 0x0F);
     writeRegister(MT6826S_REG_ABZ_RES1, hi);
     writeRegister(MT6826S_REG_ABZ_RES2, lo.reg);
 };

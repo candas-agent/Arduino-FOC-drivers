@@ -228,11 +228,10 @@ private:
 	SPISettings settings;
 	int nCS = -1;
 	uint8_t laststatus = 0;
-	uint8_t lastcrc = 0;
 
     void transfer24(MT6826SCommand* outValue);
     uint8_t readRegister(uint16_t reg);
     bool writeRegister(uint16_t reg, uint8_t value);
-	uint8_t calcCrc(uint32_t angle, uint8_t status);
+	uint8_t calcCrc(const uint8_t* data);
 
 };
