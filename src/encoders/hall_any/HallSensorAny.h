@@ -82,7 +82,7 @@ class HallSensorAny: public Sensor{
     void attachSectorCallback(void (*onSectorChange)(int a) = nullptr);
 
     //last unique previous states, 0 = recent, used to detect the hall type
-    volatile uint8_t previous_states[3]; 
+    volatile int8_t previous_states[3]; 
     // the current 3bit state of the hall sensors, without any line flipped
     volatile int8_t hall_state_raw;
     // the current sector of the sensor. Each sector is 60deg electrical
