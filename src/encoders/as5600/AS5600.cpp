@@ -30,7 +30,8 @@ uint16_t AS5600::angle() {
     if (closeTransactions) {
         setAngleRegister();
     }
-    _wire->requestFrom(_address, (uint8_t)2, (uint8_t)closeTransactions);
+    if (_wire->requestFrom(_address, (uint8_t)2, (uint8_t)closeTransactions) != 2)
+        return AS5600_READ_ERROR;
     result = (_wire->read()&0x0F)<<8;
     result |= _wire->read();
     return result;

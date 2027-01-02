@@ -12,6 +12,7 @@
 #define MT6816_READ_REG_04                  0x8400
 
 #define MT6816_NO_MAGNET_WARNING_BIT        0x0002
+#define MT6816_READ_ERROR                   0xFFFF // returned by readRawAngle() when the parity is wrong
 #define MT6816_BITORDER                     MSBFIRST
 
 
