@@ -7,7 +7,7 @@ void DRV8316Driver3PWM::init(SPIClass* _spi) {
 	DRV8316Driver::init(_spi);
 	setRegistersLocked(false);
 	delayMicroseconds(1);
-	DRV8316Driver::setPWMMode(DRV8316_PWMMode::PWM3_Mode);
+	DRV8316Driver::setPWMMode(currentLimit ? DRV8316_PWMMode::PWM3_CurrentLimit_Mode : DRV8316_PWMMode::PWM3_Mode);
 	BLDCDriver3PWM::init();
 };
 
@@ -16,7 +16,7 @@ void DRV8316Driver6PWM::init(SPIClass* _spi) {
 	DRV8316Driver::init(_spi);
 	setRegistersLocked(false);
 	delayMicroseconds(1);
-	DRV8316Driver::setPWMMode(DRV8316_PWMMode::PWM6_Mode); // default mode is 6-PWM
+	DRV8316Driver::setPWMMode(currentLimit ? DRV8316_PWMMode::PWM6_CurrentLimit_Mode : DRV8316_PWMMode::PWM6_Mode); // default mode is 6-PWM
 	BLDCDriver6PWM::init();
 };
 
