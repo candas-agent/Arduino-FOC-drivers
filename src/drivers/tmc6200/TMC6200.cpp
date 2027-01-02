@@ -6,6 +6,8 @@ void TMC6200Driver::init(SPIClass *_spi) {
 
     pinMode(csPin, OUTPUT);
     digitalWrite(csPin, HIGH);
+
+    spi->begin();
 }
 
 // TMC6200_GCONF ------

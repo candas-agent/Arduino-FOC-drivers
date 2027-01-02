@@ -13,6 +13,7 @@ MagneticSensorMA730SSI::~MagneticSensorMA730SSI() {
 
 void MagneticSensorMA730SSI::init(SPIClass* _spi) {
     this->spi=_spi;
+    this->spi->begin();
     this->Sensor::init();
 }
 

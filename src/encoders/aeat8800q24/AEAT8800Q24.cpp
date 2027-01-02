@@ -9,6 +9,11 @@ AEAT8800Q24::~AEAT8800Q24(){
 
 void AEAT8800Q24::init(SPIClass* _spi){
     spi = _spi;
+    if (nCS >= 0) {
+        pinMode(nCS, OUTPUT);
+        digitalWrite(nCS, HIGH);
+    }
+    spi->begin();
     spi->beginTransaction(ssiSettings);
 };
 

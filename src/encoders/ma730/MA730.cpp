@@ -13,6 +13,7 @@ void MA730::init(SPIClass* _spi) {
         pinMode(nCS, OUTPUT);
         digitalWrite(nCS, HIGH);
     }
+    spi->begin();
 };
 
 float MA730::getCurrentAngle() {

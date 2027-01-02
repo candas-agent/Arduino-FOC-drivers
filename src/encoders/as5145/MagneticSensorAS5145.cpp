@@ -13,6 +13,7 @@ MagneticSensorAS5145::~MagneticSensorAS5145() {
 
 void MagneticSensorAS5145::init(SPIClass* _spi) {
     this->spi=_spi;
+    this->spi->begin();
     this->Sensor::init();
 }
 

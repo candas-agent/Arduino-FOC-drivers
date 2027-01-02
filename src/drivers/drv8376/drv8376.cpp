@@ -16,6 +16,7 @@ void DRV8376::init(SPIClass* _spi) {
         pinMode(nCS, OUTPUT);
         digitalWrite(nCS, HIGH);
     }
+    spi->begin();
 }
 
 

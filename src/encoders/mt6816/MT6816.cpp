@@ -12,8 +12,8 @@ void MT6816::init(SPIClass* _spi) {
     if (nCS >= 0) {
         pinMode(nCS, OUTPUT);
         digitalWrite(nCS, HIGH);
-        spi->begin();
     }
+    spi->begin();
 };
 
 uint16_t MT6816::readRawAngle()  {
