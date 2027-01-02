@@ -60,11 +60,11 @@ typedef union {
 
 typedef union {
 	struct {
-		uint8_t mhi:1;
-		uint8_t mlo:1;
-		uint8_t ready:1;
-		uint8_t parity:1;
 		uint8_t :4;
+		uint8_t parity:1;
+		uint8_t mlo:1;
+		uint8_t mhi:1;
+		uint8_t ready:1;
 	};
 	uint8_t reg;
 } AEAT8800Q24_Status_t;
