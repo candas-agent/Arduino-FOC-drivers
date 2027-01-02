@@ -45,6 +45,8 @@ BinaryIO& BinaryIO::operator<<(Packet value) {
         _buff(value.payload_size+1);
         _buff(value.type);
     }
+    else
+        _flush(); // end of the packet
     return *this;
 };
 
