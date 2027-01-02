@@ -24,6 +24,10 @@ void TrapezoidalPlanner::linkMotor(FOCMotor& motor){
 void TrapezoidalPlanner::setTarget(float target){
     this->target = target;
     this->start_ang = motor->shaft_angle;
+    // already on the way: start from the point where the acceleration would have begun
+    float v = motor->shaft_velocity;
+    if (v * (target - motor->shaft_angle) > 0)
+        this->start_ang -= _sign(v) * v * v / (2.0f * accel);
     this->last_target = target;
 };
 
