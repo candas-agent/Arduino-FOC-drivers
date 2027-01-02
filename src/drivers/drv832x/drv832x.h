@@ -255,10 +255,11 @@ class DRV832xDriver3PWM : public DRV832xDriver, public BLDCDriver3PWM {
 
 	public:
 		DRV832xDriver3PWM(int phA,int phB,int phC, int cs, int en = NOT_SET, int nFault = NOT_SET, uint32_t spi_clock = 1000000) :
-			DRV832xDriver(cs, nFault, spi_clock), BLDCDriver3PWM(phA, phB, phC, en) { enable_active_high=false; };
+			DRV832xDriver(cs, nFault, spi_clock), BLDCDriver3PWM(phA, phB, phC, en) { enable_active_high=true; };
 		virtual ~DRV832xDriver3PWM() {};
 
 		virtual void init(SPIClass* _spi = &SPI) override;
+		virtual void enable() override;
 
 };
 
@@ -268,10 +269,11 @@ class DRV832xDriver6PWM : public DRV832xDriver, public BLDCDriver6PWM {
 
 	public:
 		DRV832xDriver6PWM(int phA_h,int phA_l,int phB_h,int phB_l,int phC_h,int phC_l, int cs, int en = NOT_SET, int nFault = NOT_SET, uint32_t spi_clock = 1000000) :
-			DRV832xDriver(cs, nFault, spi_clock), BLDCDriver6PWM(phA_h, phA_l, phB_h, phB_l, phC_h, phC_l, en) { enable_active_high=false; };
+			DRV832xDriver(cs, nFault, spi_clock), BLDCDriver6PWM(phA_h, phA_l, phB_h, phB_l, phC_h, phC_l, en) { enable_active_high=true; };
 		virtual ~DRV832xDriver6PWM() {};
 
 		virtual void init(SPIClass* _spi = &SPI) override;
+		virtual void enable() override;
 
 };
 
