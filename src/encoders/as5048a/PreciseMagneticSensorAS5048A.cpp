@@ -20,7 +20,7 @@ void PreciseMagneticSensorAS5048A::init(SPIClass* _spi) {
     current_ts = _micros();
     /*uint16_t angle_data =*/ readRawAngle();
     current_angle = PreciseAngle(readRawAngle(), 0);
-    getAngle();
+    this->Sensor::init();
 }
 
 
@@ -33,7 +33,7 @@ float PreciseMagneticSensorAS5048A::getSensorAngle() {
     	angle_data = readRawAngle();
     current_ts = _micros();
     current_angle.update(angle_data);
-    return current_angle.asFloat();
+    return current_angle.getShaftAngle(); // the turns are counted by Sensor
 }
 
 
