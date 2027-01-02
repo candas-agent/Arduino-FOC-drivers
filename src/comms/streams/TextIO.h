@@ -18,6 +18,7 @@ class TextIO : public PacketIO {
         virtual ~TextIO();
         TextIO& operator<<(float value) override;
         TextIO& operator<<(uint32_t value) override;
+        TextIO& operator<<(int32_t value) override;
         TextIO& operator<<(uint8_t value) override;
         TextIO& operator<<(char value) override;
         TextIO& operator<<(Packet value) override;

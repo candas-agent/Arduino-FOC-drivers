@@ -106,9 +106,6 @@ bool PacketCommander::commsToRegister(uint8_t reg){
 
 bool PacketCommander::registerToComms(uint8_t reg){
     switch (reg) {
-        case SimpleFOCRegister::REG_STATUS:
-            // TODO implement status register
-            return true;
         case SimpleFOCRegister::REG_MOTOR_ADDRESS:
             *_io << curMotor;
             return true;

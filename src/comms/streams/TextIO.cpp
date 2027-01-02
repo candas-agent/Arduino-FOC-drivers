@@ -33,6 +33,17 @@ TextIO& TextIO::operator<<(uint32_t value) {
 
 
 
+TextIO& TextIO::operator<<(int32_t value) {
+    if (sep) {
+        _io.print(",");
+    }
+    _io.print(value);
+    sep = true;
+    return *this;
+};
+
+
+
 TextIO& TextIO::operator<<(uint8_t value) {
     if (sep) {
         _io.print(",");
