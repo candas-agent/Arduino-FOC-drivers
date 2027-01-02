@@ -10,6 +10,7 @@ class RegisterIO {
         virtual RegisterIO& operator<<(float value) = 0;
         virtual RegisterIO& operator<<(uint32_t value) = 0;
         virtual RegisterIO& operator<<(uint8_t value) = 0;
+        virtual RegisterIO& operator<<(int32_t value) { return *this << (uint32_t)value; }; // same bytes, only text shows the sign
         virtual RegisterIO& operator>>(float& value) = 0;
         virtual RegisterIO& operator>>(uint32_t& value) = 0;
         virtual RegisterIO& operator>>(uint8_t& value) = 0;

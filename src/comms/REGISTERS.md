@@ -17,7 +17,7 @@ Note: Multi-value registers fit in one frame (≤ 8 bytes) only where indicated;
 
 | ID | Name | Access | Type | Size |
 |----|------|--------|------|------|
-| 0x00 | REG_STATUS | RO | u8×4 (motor, last_reg, last_err, status) | 4 |
+| 0x00 | REG_STATUS | RO | u8 (status); CAN and I2C: u8×4 (motor, last_reg, last_err, status) | 1 or 4 |
 | 0x01 | REG_TARGET | RW | f32 | 4 |
 | 0x03 | REG_ENABLE_ALL | WO | u8 | 1 |
 | 0x04 | REG_ENABLE | RW | u8 | 1 |
@@ -25,14 +25,14 @@ Note: Multi-value registers fit in one frame (≤ 8 bytes) only where indicated;
 | 0x06 | REG_TORQUE_MODE | RW | u8 | 1 |
 | 0x07 | REG_MODULATION_MODE | RW | u8 | 1 |
 | 0x09 | REG_ANGLE | RO | f32 | 4 |
-| 0x10 | REG_POSITION | RO | u32 + f32 (turns + rad) | 8 |
+| 0x10 | REG_POSITION | RO | i32 + f32 (turns + rad) | 8 |
 | 0x11 | REG_VELOCITY | RO | f32 | 4 |
 | 0x12 | REG_SENSOR_ANGLE | RO | f32 | 4 |
 | 0x13 | REG_SENSOR_MECHANICAL_ANGLE | RO | f32 | 4 |
 | 0x14 | REG_SENSOR_VELOCITY | RO | f32 | 4 |
 | 0x15 | REG_SENSOR_TIMESTAMP | RO | u32 | 4 |
 | 0x16 | REG_PHASE_VOLTAGE | RW | 3x f32 | 12 |
-| 0x17 | REG_PHASE_STATE | RW | u8×3 | 3 |
+| 0x17 | REG_PHASE_STATE | WO | u8×3 | 3 |
 | 0x18 | REG_DRIVER_ENABLE | RW | u8 | 1 |
 | 0x1A | REG_TELEMETRY_REG | RW | u8 + n×(u8+u8) | variable |
 | 0x1B | REG_TELEMETRY_CTRL | RW | u8 | 1 |
@@ -78,11 +78,11 @@ Note: Multi-value registers fit in one frame (≤ 8 bytes) only where indicated;
 | 0x54 | REG_PWM_FREQUENCY | RW | u32 | 4 |
 | 0x55 | REG_DRIVER_VOLTAGE_PSU | RW | f32 | 4 |
 | 0x56 | REG_VOLTAGE_SENSOR_ALIGN | RW | f32 | 4 |
-| 0x5F | REG_MOTION_DOWNSAMPLE | RW | u32 | 4 |
+| 0x5F | REG_MOTION_DOWNSAMPLE | RW | u8 | 1 |
 | 0x60 | REG_ZERO_ELECTRIC_ANGLE | RO | f32 | 4 |
 | 0x61 | REG_SENSOR_DIRECTION | RO | u8 | 1 |
 | 0x62 | REG_ZERO_OFFSET | RW | f32 | 4 |
-| 0x63 | REG_POLE_PAIRS | RO | u32 | 4 |
+| 0x63 | REG_POLE_PAIRS | RW | u8 | 1 |
 | 0x64 | REG_PHASE_RESISTANCE | RW | f32 | 4 |
 | 0x65 | REG_KV | RW | f32 | 4 |
 | 0x66 | REG_INDUCTANCE | RW | f32 | 4 |

@@ -31,7 +31,7 @@ typedef enum : uint8_t  {
     REG_SENSOR_TIMESTAMP = 0x15,// RO - uint32_t
 
     REG_PHASE_VOLTAGE = 0x16,  // R/W - 3xfloat = 12 bytes
-    REG_PHASE_STATE = 0x17,     // R/W - 3 bytes (1 byte per phase)
+    REG_PHASE_STATE = 0x17,     // WO  - 3 bytes (1 byte per phase)
     REG_DRIVER_ENABLE = 0x18,   // R/W - 1 byte
 
     REG_TELEMETRY_REG = 0x1A,           // R/W - 1 + n*2 bytes, number of registers (n) = 1 byte + n * (motor number + register number, 1 byte each)
@@ -82,12 +82,12 @@ typedef enum : uint8_t  {
     REG_PWM_FREQUENCY = 0x54,       // R/W - uint32_t
     REG_DRIVER_VOLTAGE_PSU = 0x55,  // R/W - float
     REG_VOLTAGE_SENSOR_ALIGN = 0x56,// R/W - float
-    REG_MOTION_DOWNSAMPLE = 0x5F,   // R/W - uint32_t
+    REG_MOTION_DOWNSAMPLE = 0x5F,   // R/W - 1 byte
 
     REG_ZERO_ELECTRIC_ANGLE = 0x60, // RO - float
     REG_SENSOR_DIRECTION = 0x61,    // RO - 1 byte
     REG_ZERO_OFFSET = 0x62,         // R/W - float
-    REG_POLE_PAIRS = 0x63,          // RO - uint32_t
+    REG_POLE_PAIRS = 0x63,          // R/W - 1 byte
     REG_PHASE_RESISTANCE = 0x64,    // R/W - float
     REG_KV = 0x65,                  // R/W - float
     REG_INDUCTANCE = 0x66,          // R/W - float

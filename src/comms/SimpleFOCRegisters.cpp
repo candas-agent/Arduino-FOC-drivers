@@ -35,12 +35,12 @@ bool SimpleFOCRegisters::registerToComms(RegisterIO& comms, uint8_t reg, FOCMoto
             break;
         case SimpleFOCRegister::REG_POSITION:
             if (motor->sensor) {
-                comms << (uint32_t)motor->sensor->getFullRotations(); // TODO fix me!
+                comms << (int32_t)motor->sensor->getFullRotations();
                 comms << motor->sensor->getMechanicalAngle();
             }
             else {
-                comms << (uint32_t)motor->shaft_angle/_2PI;
-                comms << (float)fmod(motor->shaft_angle, _2PI);
+                comms << (int32_t)floor(motor->shaft_angle/_2PI);
+                comms << _normalizeAngle(motor->shaft_angle);
             }
             break;
         case SimpleFOCRegister::REG_VELOCITY:
@@ -108,9 +108,7 @@ bool SimpleFOCRegisters::registerToComms(RegisterIO& comms, uint8_t reg, FOCMoto
             comms << ((BLDCMotor*)motor)->Ub;
             comms << ((BLDCMotor*)motor)->Uc;
             break;
-        case SimpleFOCRegister::REG_PHASE_STATE:
-            // TODO implement - need to refactor BLDCDriver to make it accessible
-            break;
+        case SimpleFOCRegister::REG_PHASE_STATE: // TODO implement - need to refactor BLDCDriver to make it accessible
         case SimpleFOCRegister::REG_DRIVER_ENABLE: // write only at the moment
             return false;
 
@@ -156,6 +154,12 @@ bool SimpleFOCRegisters::registerToComms(RegisterIO& comms, uint8_t reg, FOCMoto
                 comms << 0.0f;
                 comms << 0.0f;
             }
+            break;
+        case SimpleFOCRegister::REG_CURRENT_DC:
+            if (motor->current_sense)
+                comms << motor->current_sense->getDCCurrent(motor->electrical_angle);
+            else
+                comms << 0.0f;
             break;
         case SimpleFOCRegister::REG_VEL_PID_P:
             comms << motor->PID_velocity.P;
@@ -594,6 +598,7 @@ bool SimpleFOCRegisters::commsToRegister(RegisterIO& comms, uint8_t reg, FOCMoto
         case SimpleFOCRegister::REG_CURRENT_B:
         case SimpleFOCRegister::REG_CURRENT_C:
         case SimpleFOCRegister::REG_CURRENT_ABC:
+        case SimpleFOCRegister::REG_CURRENT_DC:
         case SimpleFOCRegister::REG_SYS_TIME:
         case SimpleFOCRegister::REG_NUM_MOTORS:
         case SimpleFOCRegister::REG_MOTOR_ADDRESS:
@@ -631,6 +636,7 @@ uint8_t SimpleFOCRegisters::sizeOfRegister(uint8_t reg){
         case SimpleFOCRegister::REG_CURRENT_A:
         case SimpleFOCRegister::REG_CURRENT_B:
         case SimpleFOCRegister::REG_CURRENT_C:
+        case SimpleFOCRegister::REG_CURRENT_DC:
         case SimpleFOCRegister::REG_VEL_PID_P:
         case SimpleFOCRegister::REG_VEL_PID_I:
         case SimpleFOCRegister::REG_VEL_PID_D:
@@ -695,8 +701,6 @@ uint8_t SimpleFOCRegisters::sizeOfRegister(uint8_t reg){
         case SimpleFOCRegister::REG_CURRENT_ABC:
         case SimpleFOCRegister::REG_PHASE_VOLTAGE:
             return 12;
-        case SimpleFOCRegister::REG_PHASE_STATE:
-            return 3;
         case SimpleFOCRegister::REG_TELEMETRY_REG:
             if (Telemetry::num_telemetry > 0) {
                 Telemetry* telemetry = Telemetry::telemetries[Telemetry::telemetry_ctrl];
@@ -704,6 +708,7 @@ uint8_t SimpleFOCRegisters::sizeOfRegister(uint8_t reg){
             }
             else
                 return 1;
+        case SimpleFOCRegister::REG_PHASE_STATE:
         case SimpleFOCRegister::REG_DRIVER_ENABLE:
         case SimpleFOCRegister::REG_ENABLE_ALL: // write-only
             return 0;
