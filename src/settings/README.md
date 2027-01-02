@@ -78,7 +78,7 @@ By default, only the calibration data (motor native direction, electrical zero p
 ```c++
 
 SimpleFOCRegister settingsRegisters[] = { REG_ZERO_ELECTRIC_ANGLE, REG_SENSOR_DIRECTION, REG_VEL_PID_P, REG_VEL_PID_I, REG_VEL_PID_D, REG_VEL_LPF_T, REG_VEL_LIMIT, REG_VEL_MAX_RAMP, REG_VOLTAGE_LIMIT, REG_MOTION_DOWNSAMPLE, REG_CONTROL_MODE, REG_TORQUE_MODE, REG_PHASE_RESISTANCE, REG_KV, REG_INDUCTANCE };
-CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0xA0);
+CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0x50);
 BLDCMotor motor = BLDCMotor(...);
 
 void setup() {
@@ -102,7 +102,7 @@ You can easily interact with the settings via the commander, for example to save
 
 SimpleFOCRegister settingsRegisters[] = { REG_ZERO_ELECTRIC_ANGLE, REG_SENSOR_DIRECTION, REG_VEL_PID_P, REG_VEL_PID_I, REG_VEL_PID_D, REG_VEL_LPF_T };
 
-CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0xA0);
+CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0x50);
 
 Commander commander;
 

@@ -11,7 +11,7 @@ Datasheet describes the CAT24C64 as: _The CAT24C64 is a 64 Kb CMOS Serial EEPROM
 
 Provide I2C address in constructor:
 
-`CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0xA0);`
+`CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0x50);`
 
 If you want to use a different I2C bus than the default, you can pass it to the constructor:
 
@@ -20,7 +20,7 @@ If you want to use a different I2C bus than the default, you can pass it to the 
 You can use multiple settings objects in the same EEPROM, by providing an offset to the constructor:
 
 ```c++
-CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0xA0);
-CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0xA0, 80);
-CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0xA0, 160);
+CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0x50);
+CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0x50, 80);
+CAT24I2CFlashSettingsStorage settings = CAT24I2CFlashSettingsStorage(0x50, 160);
 ```
