@@ -126,9 +126,17 @@ TextIO& TextIO::operator>>(float &value) {
         c = buffer[buffer_index];
         if (c == '.') {
             uint8_t pos = ++buffer_index;
-            uint32_t frac = intFromBuffer();
+            uint32_t frac = 0;
+            uint32_t scale = 1;
+            while (buffer_index < buffer_len && isdigit(buffer[buffer_index])) {
+                if (scale < 1000000000) { // more digits do not fit, and do not change a float
+                    frac = frac * 10 + (buffer[buffer_index] - '0');
+                    scale *= 10;
+                }
+                buffer_index++;
+            }
             if (pos < buffer_index) {
-                value = ((float)val + (float)frac / pow(10, buffer_index - pos)) * sign;
+                value = ((float)val + (float)frac / (float)scale) * sign;
                 in_sep = true;
             }
             else
