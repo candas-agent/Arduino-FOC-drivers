@@ -88,13 +88,13 @@ typedef union {
         uint32_t SHORT_FILTER: 2;
         uint32_t : 2;
         uint32_t SHORT_DELAY: 1;
-        uint32_t : 4;
+        uint32_t : 3;
         uint32_t RETRY: 2;
         uint32_t : 2;
         uint32_t PROTECT_PARALLEL: 1;
         uint32_t DISABLE_S2G: 1;
         uint32_t DISABLE_S2VS: 1;
-        uint32_t : 2;
+        uint32_t : 1;
     };
     uint32_t reg;
 } TMC6200_SHORT_CONF;
