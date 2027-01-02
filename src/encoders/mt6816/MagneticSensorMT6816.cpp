@@ -18,8 +18,8 @@ void MagneticSensorMT6816::init(SPIClass* _spi) {
 float MagneticSensorMT6816::getSensorAngle() {
     uint16_t raw_angle_data = readRawAngle();
 
-    if (this->MT6816::isNoMagneticReading()) {
-        return 0;
+    if (raw_angle_data == MT6816_READ_ERROR || this->MT6816::isNoMagneticReading()) {
+        return -1; // return -1 to signal the error, the position is kept
     }
 
     return static_cast<float>(raw_angle_data) / MT6816_CPR * _2PI;

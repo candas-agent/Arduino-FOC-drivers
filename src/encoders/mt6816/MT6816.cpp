@@ -44,7 +44,7 @@ uint16_t MT6816::readRawAngle()  {
     }
 
     if (!this->parityCheck(angle_data)) {
-        return 0;
+        return MT6816_READ_ERROR;
     }
 
     return (angle_data >> 2) & 0x3FFF; // 14 bits of angle data

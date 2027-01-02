@@ -14,5 +14,6 @@ void MagneticSensorAS5600::init(TwoWire* wire) {
 
 float MagneticSensorAS5600::getSensorAngle() {
     uint16_t raw = angle();
+    if (raw == AS5600_READ_ERROR) return -1; // return -1 to signal the error, the position is kept
     return raw / AS5600_CPR * _2PI;
 };

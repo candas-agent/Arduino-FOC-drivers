@@ -25,6 +25,7 @@
 #define AS5600_REG_BURN 0xFF
 
 #define AS5600_CPR (4096.0f)
+#define AS5600_READ_ERROR 0xFFFF // returned by angle() when the sensor does not answer
 
 
 union AS5600Conf {
