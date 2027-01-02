@@ -38,8 +38,9 @@ void SettingsStorage::init(RegisterIO* comms) {
         return;
     }
     if (registers==NULL || numRegisters < 1) {
-        SimpleFOCDebug::println("SS: no registers");
-        return;
+        // only the motor calibration, unless setRegisters() was called
+        static SimpleFOCRegister default_registers[] = SIMPLEFOC_SETTINGS_REGISTERS_MINIMAL;
+        setRegisters(default_registers, sizeof(default_registers)/sizeof(default_registers[0]));
     }
 };
 
