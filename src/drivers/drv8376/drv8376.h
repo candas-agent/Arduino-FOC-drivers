@@ -12,7 +12,7 @@
 Data is captured on the falling edge of the SCLK pin and data is propagated on the rising edge of the SCLK
 pin. The most significant bit (MSB) is shifted in and out first.
 */
-#define DRV8376SPISettings SPISettings(1000000, MSBFIRST, SPI_MODE3)
+#define DRV8376SPISettings SPISettings(1000000, MSBFIRST, SPI_MODE1)
 
 
 class DRV8376 {
