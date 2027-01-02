@@ -97,12 +97,18 @@ int CAT24I2CFlashSettingsStorage::readBytes(void* valueToSet, int numBytes) {
 
 
 int CAT24I2CFlashSettingsStorage::writeBytes(void* value, int numBytes) {
-    _wire->beginTransmission(_address);
-    _wire->write(_currptr >> 8);
-    _wire->write(_currptr & 0xFF);
-    size_t written = _wire->write((uint8_t*)value, numBytes);
-    _wire->endTransmission(true);
-    _currptr += written;
-    delay(5); // write-cycle time
+    int written = 0;
+    while (written < numBytes) {
+        // a write can't go past the end of a page
+        int len = min(numBytes - written, CAT24_PAGE_SIZE - _currptr % CAT24_PAGE_SIZE);
+        _wire->beginTransmission(_address);
+        _wire->write(_currptr >> 8);
+        _wire->write(_currptr & 0xFF);
+        _wire->write((uint8_t*)value + written, len);
+        _wire->endTransmission(true);
+        written += len;
+        _currptr += len;
+        delay(5); // write-cycle time
+    }
     return written;
 };

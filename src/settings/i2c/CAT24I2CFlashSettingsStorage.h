@@ -4,9 +4,11 @@
 #include "../SettingsStorage.h"
 #include "Wire.h"
 
+#define CAT24_PAGE_SIZE 32
+
 class CAT24I2CFlashSettingsStorage : public SettingsStorage, public RegisterIO {
 public:
-    CAT24I2CFlashSettingsStorage(uint8_t address = 0xA0, uint16_t offset = 0x0);
+    CAT24I2CFlashSettingsStorage(uint8_t address = 0x50, uint16_t offset = 0x0);
     ~CAT24I2CFlashSettingsStorage();
 
     void init(TwoWire* wire = &Wire);
