@@ -279,7 +279,9 @@ class DRV8316Driver {
 		uint16_t writeSPI(uint8_t addr, uint8_t data);
 		bool getParity(uint16_t data);
 
+	protected:
 		bool currentLimit;
+	private:
 		int cs;
 		int nFault;
 		SPIClass* spi;
