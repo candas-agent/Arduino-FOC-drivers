@@ -39,8 +39,10 @@ void Telemetry::init(PacketIO& _comms) {
     comms = &_comms;
     if (Telemetry::num_telemetry < TELEMETRY_MAX_TELEMETRIES) {
         Telemetry::telemetries[Telemetry::num_telemetry] = this;
+        this->id = Telemetry::num_telemetry++;
     }
-    this->id = Telemetry::num_telemetry++;
+    else
+        this->id = TELEMETRY_MAX_TELEMETRIES;
     headerSent = false;
     if (SimpleFOCRegisters::regs == NULL) {
         SimpleFOCRegisters::regs = new SimpleFOCRegisters();
@@ -64,7 +66,7 @@ void Telemetry::run() {
     }
     if (downsample==0)
         return;
-    if (downsample==0 || downsampleCnt++ < downsample) return;
+    if (++downsampleCnt < downsample) return;
     downsampleCnt = 0;
     if (min_elapsed_time > 0) {
         if (id!=0) now = _micros();
