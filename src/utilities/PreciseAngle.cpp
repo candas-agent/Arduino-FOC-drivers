@@ -19,13 +19,13 @@ PreciseAngle::PreciseAngle(uint16_t count, int32_t rotations) : angle(count), ro
 
 
 PreciseAngle::PreciseAngle(float radians) {
-	rotations = radians/_2PI;
-	angle = (radians - (rotations * _2PI)) * cpr / _2PI;
+	rotations = floor(radians/_2PI);
+	angle = _constrain((radians - (rotations * _2PI)) * cpr / _2PI, 0, cpr-1);
 }
 
 PreciseAngle::PreciseAngle(double radians) {
-	rotations = radians/_2PI;
-	angle = (radians - (rotations * _2PI)) * cpr / _2PI;
+	rotations = floor(radians/_2PI);
+	angle = _constrain((radians - (rotations * _2PI)) * cpr / _2PI, 0, cpr-1);
 }
 
 // returns the angle mod 2PI, i.e. the angle of the motor shaft, in radians
