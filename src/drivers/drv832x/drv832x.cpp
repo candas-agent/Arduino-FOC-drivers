@@ -14,12 +14,30 @@ void DRV832xDriver3PWM::init(SPIClass* _spi) {
 };
 
 
+void DRV832xDriver3PWM::enable() {
+	BLDCDriver3PWM::enable();
+	if (_isset(enableA_pin)) {
+		delay(1); // the chip wakes up with its default settings
+		DRV832xDriver::setPWMMode(DRV832x_PWMMode::PWM3_Mode);
+	}
+};
+
+
 void DRV832xDriver6PWM::init(SPIClass* _spi) {
 	DRV832xDriver::init(_spi);
 	setRegistersLocked(false);
 	delayMicroseconds(1);
 	DRV832xDriver::setPWMMode(DRV832x_PWMMode::PWM6_Mode); // default mode is 6-PWM
 	BLDCDriver6PWM::init();
+};
+
+
+void DRV832xDriver6PWM::enable() {
+	BLDCDriver6PWM::enable();
+	if (_isset(enable_pin)) {
+		delay(1); // the chip wakes up with its default settings
+		DRV832xDriver::setPWMMode(DRV832x_PWMMode::PWM6_Mode);
+	}
 };
 
 void DRV832xDriver::init(SPIClass* _spi) {
