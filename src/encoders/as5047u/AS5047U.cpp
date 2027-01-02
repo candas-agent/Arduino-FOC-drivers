@@ -307,7 +307,7 @@ uint16_t AS5047U::spi_transfer16(uint16_t outdata) {
 uint8_t AS5047U::calcCRC(uint16_t data){
 	uint8_t crc = 0xC4;  // Initial value
     for (int i = 0; i < 16; i++) {
-        if ((crc ^ data) & 0x8000) {
+        if (((crc << 8) ^ data) & 0x8000) {
             crc = (crc << 1) ^ 0x1D;
         } else {
             crc <<= 1;

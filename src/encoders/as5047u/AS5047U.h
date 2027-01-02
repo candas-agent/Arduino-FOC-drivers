@@ -14,11 +14,11 @@
 
 union AS5047UDisableSettings {
 	struct {
-		uint16_t :9;
-		uint16_t filter_disable:1;
-		uint16_t :4;
-		uint16_t abi_off:1;
 		uint16_t uvw_off:1;
+		uint16_t abi_off:1;
+		uint16_t :4;
+		uint16_t filter_disable:1;
+		uint16_t :9;
 	};
 	uint16_t reg;
 };
@@ -27,18 +27,18 @@ union AS5047UDisableSettings {
 
 union AS5047UDiagnostics {
 	struct {
-		uint16_t spi_cnt:2;
-		uint16_t :1;
-		uint16_t agc_finished:1;
-		uint16_t off_finished:1;
-		uint16_t sin_finished:1;
-		uint16_t cos_finished:1;
-		uint16_t maghalf_flag:1;
-		uint16_t comp_h:1;
-		uint16_t comp_l:1;
-		uint16_t cordic_ovf:1;
-		uint16_t loops_finished:1;
 		uint16_t vdd_mode:1;
+		uint16_t loops_finished:1;
+		uint16_t cordic_ovf:1;
+		uint16_t comp_l:1;
+		uint16_t comp_h:1;
+		uint16_t maghalf_flag:1;
+		uint16_t cos_finished:1;
+		uint16_t sin_finished:1;
+		uint16_t off_finished:1;
+		uint16_t agc_finished:1;
+		uint16_t :1;
+		uint16_t spi_cnt:2;
 	};
 	uint16_t reg;
 };
@@ -113,19 +113,19 @@ union AS5047UECCSettings {
 
 
 
-struct AS5047UError {
+union AS5047UError {
 	struct {
-		uint16_t cordic_ovf:1;
-		uint16_t off_notfinished:1;
-		uint16_t :1;
-		uint16_t wdtst:1;
-		uint16_t crc_error:1;
-		uint16_t cmd_error:1;
-		uint16_t frame_error:1;
-		uint16_t p2ram_error:1;
-		uint16_t p2ram_warning:1;
+		uint16_t agc_warning:1;
 		uint16_t maghalf:1;
-		uint16_t agc_warning:1;		
+		uint16_t p2ram_warning:1;
+		uint16_t p2ram_error:1;
+		uint16_t frame_error:1;
+		uint16_t cmd_error:1;
+		uint16_t crc_error:1;
+		uint16_t wdtst:1;
+		uint16_t :1;
+		uint16_t off_notfinished:1;
+		uint16_t cordic_ovf:1;
 	};
 	uint16_t reg;
 };
