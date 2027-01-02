@@ -10,6 +10,7 @@ HysteresisSensor::HysteresisSensor(Sensor& wrapped, float amount) : _amount(amou
 void HysteresisSensor::init() {
     _wrapped.update();
     _window = _wrapped.getMechanicalAngle();
+    angle_prev = _window;
     this->Sensor::init();
 };
 
